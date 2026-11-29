@@ -125,18 +125,36 @@
 .wc-muted a, .wc-stage-empty a { color: var(--w-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .wc-kicker { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-tertiary); }
 
-/* Шапка: одна узкая полоса — лагерь, направление, прогресс по месяцам */
+/* Шапка: одна узкая полоса — лагерь, направление и быстрые тренажёры */
 .wc-top {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 24px; align-items: center;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px;
   padding: 16px 20px; border-radius: var(--radius-lg); border: 1px solid var(--w-line);
   background: radial-gradient(420px 160px at 0% 0%, rgba(91,200,245,0.16), transparent 70%), linear-gradient(135deg, #0C1B27 0%, #101014 70%);
 }
-.wc-top-main { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.wc-top-main { display: flex; align-items: stretch; gap: 14px; min-width: 0; }
 .wc-top-flake {
-  flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--w-soft);
+  flex-shrink: 0; align-self: stretch; aspect-ratio: 1 / 1; min-width: 48px; border-radius: 14px;
+  display: grid; place-items: center; color: var(--w-soft);
   background: linear-gradient(135deg, rgba(91,200,245,0.35), rgba(91,200,245,0.08)); border: 1px solid var(--w-line);
 }
-.wc-top-text { min-width: 0; }
+.wc-top-text { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.wc-top-trainers { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.wc-trainer-btn {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+  padding: 8px 14px 8px 10px; border-radius: 12px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--w-line);
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.wc-trainer-btn:hover { border-color: var(--w); background: var(--w-dim); transform: translateY(-1px); }
+.wc-trainer-badge {
+  width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0;
+  font-family: var(--font-syne); font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
+  color: var(--w-ink); background: var(--w);
+}
+.wc-trainer-btn.is-sql .wc-trainer-badge { background: #8AB4FF; }
+.wc-trainer-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wc-trainer-meta b { font-size: 13px; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
+.wc-trainer-meta small { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.2; }
 .wc-top-title { margin: 0; font-family: var(--font-syne); font-size: 20px; font-weight: 800; line-height: 1.15; text-transform: uppercase; color: var(--text-primary); }
 .wc-top-title span { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--w-text); margin-left: 4px; vertical-align: middle; }
 .wc-top-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -283,6 +301,48 @@
 .wc-ch-btn:disabled, .wc-ch-btn.is-disabled { opacity: .35; cursor: default; }
 .wc-more { align-self: flex-start; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; color: var(--w-text); padding: 6px 14px; border-radius: var(--radius-pill); background: none; border: 1px solid var(--w-line); }
 .wc-more:hover { background: var(--w-dim); }
+
+/* Горизонтальные кружочки глав в блоке программы */
+.wc-dot-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12px; color: var(--text-tertiary); margin-left: auto; }
+.wc-dot-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.wc-dot-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.wc-dot-legend i.is-read { background: rgba(91,200,245,0.45); border: 1px solid var(--w); }
+.wc-dot-legend i.is-done { border: 2px solid var(--hw-approved); }
+.wc-dot-legend i.is-submitted { border: 2px solid var(--hw-submitted); }
+.wc-dot-legend i.is-rework { border: 2px solid var(--hw-rework); }
+
+.wc-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; padding: 4px 2px; }
+.wc-dot {
+  position: relative; width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; text-decoration: none;
+  font-family: var(--font-syne); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: var(--text-secondary); background: rgba(255,255,255,0.03);
+  border: 2.5px solid rgba(255,255,255,0.16);
+  transition: transform .15s, background .15s, border-color .15s, box-shadow .15s, color .15s;
+}
+.wc-dot:hover, .wc-dot:focus-visible { transform: translateY(-2px); color: var(--text-primary); z-index: 5; }
+.wc-dot:focus-visible { outline: 2px solid var(--w); outline-offset: 3px; }
+/* Прочитанный конспект — яркая ледяная заливка (не прозрачная) */
+.wc-dot.is-read { background: rgba(91,200,245,0.28); color: #E8F8FF; }
+.wc-dot.is-read:hover { background: rgba(91,200,245,0.42); }
+/* Внешнее кольцо вокруг кружка — статус ДЗ (или заполнено сразу, если только теория) */
+.wc-dot.is-ring-todo { border-color: rgba(255,255,255,0.18); }
+.wc-dot.is-optional.is-ring-todo { border-style: dashed; }
+.wc-dot.is-ring-done { border-color: var(--hw-approved); box-shadow: 0 0 0 2px rgba(63,185,80,0.22); }
+.wc-dot.is-ring-submitted { border-color: var(--hw-submitted); box-shadow: 0 0 0 2px rgba(255,214,10,0.20); }
+.wc-dot.is-ring-rework { border-color: var(--hw-rework); box-shadow: 0 0 0 2px rgba(255,159,80,0.22); }
+
+.wc-dot-num { line-height: 1; max-width: 34px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-dot-tip {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px);
+  width: max-content; max-width: 240px; padding: 8px 11px; border-radius: 10px;
+  background: #141419; border: 1px solid var(--w-line); box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20;
+}
+.wc-dot-tip b { font-family: var(--font-inter); font-size: 12px; font-weight: 700; line-height: 1.35; color: var(--text-primary); }
+.wc-dot-tip span { font-family: var(--font-inter); font-size: 11px; font-weight: 600; color: var(--w-text); }
+.wc-dot:hover .wc-dot-tip, .wc-dot:focus-visible .wc-dot-tip { opacity: 1; transform: translate(-50%, 0); }
 
 /* Итоги домашек */
 .wc-hw-body { display: flex; align-items: center; gap: 18px; }
@@ -508,10 +568,11 @@ a.wmath-link:hover { border-color: var(--w); }
 @container wc (max-width: 560px) {
   .wc-page, .page.active.wc-page { gap: 20px; }
   .wc-top { padding: 14px 16px; }
-  .wc-top-flake { display: none; }
   .wc-top-title { font-size: 18px; }
   .wc-top-chips { margin-top: 8px; }
   .wc-top-chips .wc-chip:not(.is-accent):not(.is-warn) { display: none; }
+  .wc-top-trainers { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-trainer-btn { padding: 8px 10px; }
   .wc-dm { padding: 14px; }
   .wc-dm-head { grid-template-columns: minmax(0, 1fr); }
   .wc-dm-side { align-items: flex-start; text-align: left; }
@@ -540,7 +601,6 @@ a.wmath-link:hover { border-color: var(--w); }
 }
 
 /* Учебный маршрут и справочные панели зимнего лагеря */
-.wc-top { grid-template-columns: minmax(0, 1fr); }
 .wc-learning-layout {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 300px);
   align-items: start; gap: 20px;
@@ -577,16 +637,15 @@ a.wmath-link:hover { border-color: var(--w); }
 .wc-aside-panel .wc-hw-month { grid-template-columns: 58px minmax(0, 1fr) auto; }
 
 .wc-chapter-nav {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px;
   padding: 14px 16px; border: 1px solid var(--w-line); border-radius: var(--radius-md);
-  background: var(--w-dim);
+  background: var(--w-dim); margin-top: 16px;
 }
 .wc-chapter-nav .prg-task-cta-btn {
   display: inline-block; max-width: 100%; white-space: normal; text-align: center; text-decoration: none;
 }
-.wc-chapter-nav { margin-top: 16px; }
-.wc-chapter-nav p { flex-basis: 100%; margin: 0; }
-.wc-chapter-nav .prg-back { margin: 0; }
+.wc-chapter-nav p { flex: 1 1 220px; margin: 0; }
+.wc-chapter-nav-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
 .wc-plan.wc-month-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .wc-month-picker .wc-plan-month {
   align-items: flex-start; gap: 4px; text-align: left; color: var(--text-secondary);

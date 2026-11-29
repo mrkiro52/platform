@@ -7,12 +7,11 @@ import {
   isoOf, dateOf, humanDate, shortDate,
 } from '../../data/winter/schedule'
 import {
-  WINTER_CONTACT, winterDirectionOf, winterProgram, winterTasks,
+  WINTER_CONTACT, isCountable, taskKey, winterDirectionOf, winterProgram, winterTasks,
 } from '../../data/winter'
-import { summarize, useWinterHomework } from '../../components/winter/useWinterHomework'
-import { plural } from '../../components/winter/winterLocal'
+import { HW_LABEL, summarize, useWinterHomework } from '../../components/winter/useWinterHomework'
+import { loadVisited, plural } from '../../components/winter/winterLocal'
 import { chapterUrl, winterRoute } from '../../data/winter/route'
-import WinterChapterCard from '../../components/winter/WinterChapterCard'
 import { ChevronRightIcon } from '../../components/icons'
 import '../../winter.css'
 
@@ -54,9 +53,9 @@ function TopBar({ direction }) {
   return (
     <header className="wc-top">
       <div className="wc-top-main">
-        <span className="wc-top-flake"><Snowflake size={20} /></span>
+        <span className="wc-top-flake"><Snowflake size={26} /></span>
         <div className="wc-top-text">
-          <h1 className="wc-top-title">Winter Camp <span>{WINTER.season}</span></h1>
+          <h1 className="wc-top-title">Winter Camp</h1>
           <div className="wc-top-chips">
             {direction
               ? <span className="wc-chip is-accent">Направление · {direction.name}</span>
@@ -64,7 +63,22 @@ function TopBar({ direction }) {
           </div>
         </div>
       </div>
-
+      <nav className="wc-top-trainers" aria-label="Тренажёры">
+        <Link className="wc-trainer-btn" to="/trainings/python">
+          <span className="wc-trainer-badge">PY</span>
+          <span className="wc-trainer-meta">
+            <b>Python-тренажёр</b>
+            <small>105 задач с проверкой</small>
+          </span>
+        </Link>
+        <Link className="wc-trainer-btn is-sql" to="/trainings/sql">
+          <span className="wc-trainer-badge">SQL</span>
+          <span className="wc-trainer-meta">
+            <b>SQL-тренажёр</b>
+            <small>90 задач на живой БД</small>
+          </span>
+        </Link>
+      </nav>
     </header>
   )
 }
@@ -95,34 +109,101 @@ function TimingProgress({ progress, now }) {
   )
 }
 
-function ModuleCards({ mod, entries, homework }) {
-  const cards = list => <div className="wc-chs">{list.map(entry => (
-    <WinterChapterCard key={entry.key} entry={entry} homework={homework.byKey[entry.key]} />
-  ))}</div>
+function ChapterDot({ entry, homework, read }) {
+  const { ch, number } = entry
+  const hasTask = Boolean(ch.task || ch.taskOnly)
+  const status = hasTask ? homework?.status : null
+  const isRead = read || Boolean(status)
+  let ring = 'todo'
+  let statusText = 'Задание не сдано'
+  if (!hasTask) {
+    ring = 'done'
+    statusText = 'Только теория'
+  } else if (status === 'approved') {
+    ring = 'done'
+    statusText = HW_LABEL.approved
+  } else if (status === 'submitted') {
+    ring = 'submitted'
+    statusText = HW_LABEL.submitted
+  } else if (status === 'rework' || status === 'failed') {
+    ring = 'rework'
+    statusText = HW_LABEL[status]
+  } else if (ch.task?.kind === 'notebook' || ch.task?.kind === 'self') {
+    statusText = ch.task.kind === 'notebook' ? 'Практика в ноутбуке' : 'Самопроверка'
+  }
+  const numText = ch.label || String(number).padStart(2, '0')
+  const readText = ch.taskOnly ? 'Практический блок' : isRead ? 'Конспект прочитан' : 'Конспект не открыт'
+
+  return (
+    <Link
+      to={chapterUrl(entry)}
+      className={`wc-dot is-ring-${ring}${isRead ? ' is-read' : ''}${ch.optional ? ' is-optional' : ''}`}
+      aria-label={`${numText}. ${ch.title} — ${readText}, ${statusText}`}
+    >
+      <span className="wc-dot-num">{numText}</span>
+      <span className="wc-dot-tip" role="tooltip">
+        <b>{numText} · {ch.title}</b>
+        <span>{readText} · {statusText}</span>
+      </span>
+    </Link>
+  )
+}
+
+function ModuleCards({ mod, entries, homework, visited }) {
+  const tasks = mod.chapters.filter(c => isCountable(c) && !c.optional).map(c => ({ key: taskKey(mod, c) }))
+  const sum = summarize(tasks, homework.byKey)
+  const dots = list => (
+    <div className="wc-dots">
+      {list.map(entry => (
+        <ChapterDot key={entry.key} entry={entry} homework={homework.byKey[entry.key]} read={visited.has(entry.key)} />
+      ))}
+    </div>
+  )
 
   return (
     <section className="wc-dm">
-      <div className="wc-dm-info">
-        <h4 className="wc-dm-name">{mod.name}</h4>
-        <p className="wc-dm-lead">{mod.lead}</p>
+      <div className="wc-dm-head">
+        <div className="wc-dm-info">
+          <h4 className="wc-dm-name">{mod.name}</h4>
+          <p className="wc-dm-lead">{mod.lead}</p>
+        </div>
+        <div className="wc-dm-side">
+          <span className="wc-dm-stat">
+            {entries.length} {plural(entries.length, 'глава', 'главы', 'глав')}
+            {sum.total > 0 ? ` · принято ${sum.approved} из ${sum.total}` : ''}
+          </span>
+          <Link className="wc-link" to={`/winter-camp/m/${mod.key}`}>Обзор блока →</Link>
+        </div>
       </div>
       {mod.express?.length > 0 && <div className="prg-express-row">
         {mod.express.map(ch => <Link key={ch.ref} className="wc-more" to={chapterUrl({ mod, ch })}>{ch.label || ch.title}</Link>)}
       </div>}
-      {mod.groups ? mod.groups.map(group => (
-        <section key={group.level}>
-          <h5 className="wc-dm-group">{group.title}</h5>
-          {cards(entries.filter(entry => entry.ch.level === group.level))}
-        </section>
-      )) : cards(entries)}
+      {mod.groups ? mod.groups.map(group => {
+        const list = entries.filter(entry => entry.ch.level === group.level)
+        if (!list.length) return null
+        return (
+          <section key={group.level}>
+            <h5 className="wc-dm-group">{group.title}</h5>
+            {dots(list)}
+          </section>
+        )
+      }) : dots(entries)}
     </section>
   )
 }
 
-function Program({ program, route, active, onSelect, homework, direction }) {
+function Program({ program, route, active, onSelect, homework, visited, direction }) {
   return (
     <section className="wc-section" aria-labelledby="wc-program-title">
-      <h2 id="wc-program-title" className="wc-section-title">Основная программа</h2>
+      <div className="wc-section-head">
+        <h2 id="wc-program-title" className="wc-section-title">Основная программа</h2>
+        <div className="wc-dot-legend" aria-label="Обозначения кружков">
+          <span><i className="is-read" />конспект открыт</span>
+          <span><i className="is-done" />ДЗ принято / только теория</span>
+          <span><i className="is-submitted" />на проверке</span>
+          <span><i className="is-rework" />правки</span>
+        </div>
+      </div>
       <nav className="wc-plan wc-month-picker" aria-label="Месяцы программы">
         {program.map(({ month }) => {
           const { key, label, theme } = WINTER_MONTHS.find(item => item.n === month)
@@ -142,7 +223,7 @@ function Program({ program, route, active, onSelect, homework, direction }) {
             {stage.needsDirection ? (
               <p className="wc-stage-empty">Чтобы открыть главы этого этапа, выбери направление через <a href={WINTER_CONTACT.url}>{WINTER_CONTACT.handle}</a>.</p>
             ) : stage.modules.map(mod => (
-              <ModuleCards key={mod.key} mod={mod} entries={route.filter(entry => entry.stage === stage && entry.mod === mod)} homework={homework} />
+              <ModuleCards key={mod.key} mod={mod} entries={route.filter(entry => entry.stage === stage && entry.mod === mod)} homework={homework} visited={visited} />
             ))}
           </section>
         ))}
@@ -387,10 +468,10 @@ export default function WinterCampPage({ user }) {
   }, [])
 
   const { hash } = useLocation()
-  const [calendarOpen, setCalendarOpen] = useState(hash === '#calendar')
+  const [openPanels, setOpenPanels] = useState({ calendar: true, homework: true, timing: true })
   useEffect(() => {
     if (!isWinter || hash !== '#calendar') return
-    setCalendarOpen(true)
+    setOpenPanels(prev => ({ ...prev, calendar: true }))
     const frame = requestAnimationFrame(() => document.getElementById('calendar')?.scrollIntoView({ block: 'start' }))
     return () => cancelAnimationFrame(frame)
   }, [hash, isWinter])
@@ -398,6 +479,7 @@ export default function WinterCampPage({ user }) {
   const program = useMemo(() => winterProgram(direction?.key), [direction?.key])
   const stages = useMemo(() => program.flatMap(m => m.stages), [program])
   const tasks = useMemo(() => winterTasks(direction?.key), [direction?.key])
+  const visited = useMemo(() => loadVisited(user), [user?.id])
   const [calls, setCalls] = useState([])
   useEffect(() => {
     if (!isWinter) return
@@ -428,7 +510,7 @@ export default function WinterCampPage({ user }) {
     <section className="page active wc-page">
       <TopBar direction={direction} />
       <div className="wc-learning-layout">
-        <Program program={program} route={route} active={active} onSelect={setSelected} homework={homework} direction={direction} />
+        <Program program={program} route={route} active={active} onSelect={setSelected} homework={homework} visited={visited} direction={direction} />
         <aside className="wc-learning-aside" aria-label="Дополнения к программе">
           <section className="wc-card">
             <h2 className="wc-card-title">Дополнительные курсы</h2>
@@ -440,8 +522,15 @@ export default function WinterCampPage({ user }) {
           </section>
           {panelOrder.map((id, index) => (
             <div key={id} className="wc-panel-item">
-              <details id={id} className="wc-aside-panel"
-                {...(id === 'calendar' ? { open: calendarOpen, onToggle: event => setCalendarOpen(event.currentTarget.open) } : {})}>
+              <details
+                id={id}
+                className="wc-aside-panel"
+                open={openPanels[id]}
+                onToggle={event => {
+                  const isOpen = event.currentTarget.open
+                  setOpenPanels(prev => (prev[id] === isOpen ? prev : { ...prev, [id]: isOpen }))
+                }}
+              >
                 <summary>{PANELS[id]}</summary>
                 {id === 'calendar' && <Calendar events={events} now={now} />}
                 {id === 'homework' && <HomeworkProgress tasks={tasks} homework={homework} />}

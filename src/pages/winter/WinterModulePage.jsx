@@ -9,7 +9,7 @@ import WinterTask from '../../components/winter/WinterTask'
 import WinterAutoTest from '../../components/winter/WinterAutoTest'
 import SqlDataset from '../../components/SqlDataset'
 import { HW_LABEL, summarize, useWinterHomework } from '../../components/winter/useWinterHomework'
-import { plural } from '../../components/winter/winterLocal'
+import { markVisited, plural } from '../../components/winter/winterLocal'
 import WinterChapterCard from '../../components/winter/WinterChapterCard'
 import { chapterStep, chapterUrl, winterRoute } from '../../data/winter/route'
 import '../../winter.css'
@@ -221,25 +221,29 @@ function ChapterNavigation({ entry, next, homework, taskPage = false }) {
   return (
     <nav className="wc-chapter-nav" aria-label="Следующий шаг">
       {hint && <p className="prg-p">{hint}</p>}
-      {step && !taskPage && !homework.loading && !homework.error && (
-        <Link className="prg-task-cta-btn" to={step.url}>{step.label} →</Link>
-      )}
-      {(canContinue || entry.ch.optional) && (
-        <Link className="prg-task-cta-btn" to={next && !next.needsDirection ? chapterUrl(next) : '/winter-camp'}>
-          {next?.needsDirection ? 'К выбору направления →' : next ? `Глава ${next.number}. ${next.ch.title} →` : 'К основной программе →'}
-        </Link>
-      )}
-      <Link className="prg-back" to={base(entry.mod)}>К списку глав</Link>
+      <div className="wc-chapter-nav-actions">
+        {step && !taskPage && !homework.loading && !homework.error && (
+          <Link className="prg-task-cta-btn" to={step.url}>{step.label}</Link>
+        )}
+        {(canContinue || entry.ch.optional) && (
+          <Link className="prg-task-cta-btn" to={next && !next.needsDirection ? chapterUrl(next) : '/winter-camp'}>
+            {next?.needsDirection ? 'К выбору направления' : next ? `Глава ${next.number}. ${next.ch.title}` : 'К основной программе'}
+          </Link>
+        )}
+      </div>
     </nav>
   )
 }
 
-function Lesson({ mod, meta, homework, entry, next }) {
+function Lesson({ mod, meta, user, homework, entry, next }) {
   const navigate = useNavigate()
   const lesson = useLesson(meta)
   const id = taskKey(mod, meta)
   const hw = homework.byKey[id]
-  useEffect(() => { window.scrollTo(0, 0) }, [id])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    markVisited(user, id)
+  }, [id, user])
 
   if (!lesson) return <section className="page active prg-page is-winter"><p className="prg-loading">Загружаем главу…</p></section>
 
@@ -442,6 +446,6 @@ export default function WinterModulePage({ user, task = false }) {
   const entry = route[position]
   const next = entry && route.slice(position + 1).find(item => item.needsDirection || !item.ch.optional)
   if (meta && (task || meta.taskOnly)) return <Task key={meta.ref} mod={mod} meta={meta} user={user} homework={homework} entry={entry} next={next} />
-  if (meta) return <Lesson key={meta.ref} mod={mod} meta={meta} homework={homework} entry={entry} next={next} />
+  if (meta) return <Lesson key={meta.ref} mod={mod} meta={meta} user={user} homework={homework} entry={entry} next={next} />
   return <Overview mod={mod} homework={homework} route={route} />
 }
