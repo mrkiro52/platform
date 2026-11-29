@@ -94,9 +94,10 @@ export const LEETCODE_CALLS = [
 export const EVENT_TYPES = {
   group: { label: 'Групповой созвон', short: 'Группа', tag: 'Созвон' },
   math: { label: 'Математика', short: 'Математика', tag: 'Матем.' },
+  english: { label: 'Английский', short: 'Английский', tag: 'Англ.' },
   mentor: { label: 'Созвон с ментором', short: 'Ментор', tag: 'Ментор' },
   leetcode: { label: 'Нарешиваем LeetCode', short: 'LeetCode', tag: 'LeetCode' },
-  // Личные созвоны ментор назначает в админке — приходят с бэкенда (personalCallEvents)
+  // Личные и дополнительные созвоны ментор/админ назначает в админке
   personal: { label: 'Личный созвон с ментором', short: 'Личный созвон', tag: 'Ментор 1:1' },
 }
 
@@ -131,14 +132,34 @@ export function winterEvents(directionName = null, { math = true } = {}) {
   return list.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
 }
 
-// Личные созвоны с ментором из /api/winter/calls/mine → события календаря
+const CALL_MAP = {
+  general: { type: 'group', title: 'Общая лекция', fallback: 'Групповой созвон' },
+  group_ml: { type: 'mentor', title: 'Групповой созвон · ML', fallback: 'Созвон направления ML' },
+  group_backend: { type: 'mentor', title: 'Групповой созвон · Backend', fallback: 'Созвон направления Backend' },
+  group_security: { type: 'mentor', title: 'Групповой созвон · ИБ', fallback: 'Созвон направления ИБ' },
+  math: { type: 'math', title: 'Занятие по математике', fallback: 'Математика' },
+  english: { type: 'english', title: 'Занятие по английскому', fallback: 'Английский' },
+}
+
+// Созвоны из /api/winter/calls/mine (личные, общие, групповые, математика, английский) → события календаря
 export function personalCallEvents(calls) {
-  return (calls || []).map(c => ({
-    id: `w-personal-${c.id}`, type: 'personal', date: c.date, time: c.time || null,
-    title: `Созвон с ментором${c.mentor ? ` · ${c.mentor}` : ''}`,
-    note: [c.topic, c.link].filter(Boolean).join(' · ') || 'Личный созвон один на один',
-    videos: [], link: '/winter-camp#calendar',
-  }))
+  return (calls || []).map(c => {
+    const mapped = CALL_MAP[c.type]
+    if (mapped) {
+      return {
+        id: `w-call-${c.id}`, type: mapped.type, date: c.date, time: c.time || null,
+        title: c.topic || mapped.title,
+        note: [c.topic ? mapped.title : '', c.link].filter(Boolean).join(' · ') || mapped.fallback,
+        videos: [], link: c.link || '/winter-camp#calendar',
+      }
+    }
+    return {
+      id: `w-personal-${c.id}`, type: 'personal', date: c.date, time: c.time || null,
+      title: `Созвон с ментором${c.mentor ? ` · ${c.mentor}` : ''}`,
+      note: [c.topic, c.link].filter(Boolean).join(' · ') || 'Личный созвон один на один',
+      videos: [], link: '/winter-camp#calendar',
+    }
+  })
 }
 
 // ── Даты ─────────────────────────────────────────────────────────────────────

@@ -17,7 +17,6 @@ import '../../winter.css'
 
 const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-const MAIN_TYPES = Object.fromEntries(Object.entries(EVENT_TYPES).filter(([k]) => k !== 'math'))
 const BY_DIRECTION = new Set(['base', 'core', 'final'])
 
 function Snowflake({ size = 22 }) {
@@ -117,7 +116,7 @@ function ChapterDot({ entry, homework, read }) {
   let ring = 'todo'
   let statusText = 'Задание не сдано'
   if (!hasTask) {
-    ring = 'done'
+    ring = isRead ? 'done' : 'todo'
     statusText = 'Только теория'
   } else if (status === 'approved') {
     ring = 'done'
@@ -172,7 +171,7 @@ function ModuleCards({ mod, entries, homework, visited }) {
             {entries.length} {plural(entries.length, 'глава', 'главы', 'глав')}
             {sum.total > 0 ? ` · принято ${sum.approved} из ${sum.total}` : ''}
           </span>
-          <Link className="wc-link" to={`/winter-camp/m/${mod.key}`}>Обзор блока →</Link>
+          <Link className="wc-link" to={`/winter-camp/m/${mod.key}`}>Обзор блока</Link>
         </div>
       </div>
       {mod.express?.length > 0 && <div className="prg-express-row">
@@ -219,7 +218,6 @@ function Program({ program, route, active, onSelect, homework, visited, directio
       <div className="wc-detail" id="wc-month-content">
         {active.stages.map(stage => (
           <section key={stage.key} className="wc-detail">
-            <h3 className="wc-detail-title">{stageTitle(stage, direction)}</h3>
             {stage.needsDirection ? (
               <p className="wc-stage-empty">Чтобы открыть главы этого этапа, выбери направление через <a href={WINTER_CONTACT.url}>{WINTER_CONTACT.handle}</a>.</p>
             ) : stage.modules.map(mod => (
@@ -268,16 +266,18 @@ function HomeworkProgress({ tasks, homework }) {
   return (
     <section className="wc-card wc-hw" aria-labelledby="wc-hw-title">
       <div className="wc-card-head">
-        <h2 id="wc-hw-title" className="wc-card-title">Итоги домашних заданий</h2>
+        <h2 id="wc-hw-title" className="wc-card-title">
+          <Link className="wc-card-title-link" to="/winter-camp/homework">Домашние задания</Link>
+        </h2>
         <span className="wc-card-value">{homework.loading ? '…' : `${sum.pct}%`}</span>
       </div>
       <div className="wc-hw-body">
         <Donut sum={sum} />
         <ul className="wc-legend">
-          <li className="is-approved"><i />принято<b>{sum.approved}</b></li>
-          <li className="is-submitted"><i />на проверке<b>{sum.submitted}</b></li>
-          <li className="is-rework"><i />нужны правки<b>{sum.rework}</b></li>
-          <li className="is-todo"><i />не сдано<b>{sum.todo}</b></li>
+          <li className="is-approved"><Link to="/winter-camp/homework?status=approved"><i />принято<b>{sum.approved}</b></Link></li>
+          <li className="is-submitted"><Link to="/winter-camp/homework?status=submitted"><i />на проверке<b>{sum.submitted}</b></Link></li>
+          <li className="is-rework"><Link to="/winter-camp/homework?status=rework"><i />нужны правки<b>{sum.rework}</b></Link></li>
+          <li className="is-todo"><Link to="/winter-camp/homework?status=todo"><i />не сдано<b>{sum.todo}</b></Link></li>
         </ul>
       </div>
       <div className="wc-hw-months">
@@ -354,19 +354,17 @@ function Calendar({ events, now }) {
   const initial = thisMonth ? now : todayIso < WINTER.start ? dateOf(WINTER.start) : todayIso > WINTER.end ? dateOf(WINTER.end) : now
   const [view, setView] = useState({ y: initial.getFullYear(), m: initial.getMonth() })
   const [selected, setSelected] = useState(null)
-  const [filter, setFilter] = useState('all')
 
-  const shown = useMemo(() => (filter === 'all' ? events : events.filter(e => e.type === filter)), [events, filter])
   const byDay = useMemo(() => {
     const map = {}
-    for (const e of shown) (map[e.date] ||= []).push(e)
+    for (const e of events) (map[e.date] ||= []).push(e)
     return map
-  }, [shown])
+  }, [events])
 
   const idx = campMonths.findIndex(c => c.y === view.y && c.m === view.m)
   const cells = monthGrid(view.y, view.m)
   const monthPrefix = `${view.y}-${String(view.m + 1).padStart(2, '0')}`
-  const monthEvents = shown.filter(e => e.date.startsWith(monthPrefix))
+  const monthEvents = events.filter(e => e.date.startsWith(monthPrefix))
   const list = selected ? (byDay[selected] || []) : [...upcomingEvents(monthEvents, now), ...monthEvents.filter(e => !upcomingEvents([e], now).length)]
   const week = iso => WINTER_WEEKS.find(w => iso >= w.start && iso <= w.end)
 
@@ -381,15 +379,6 @@ function Calendar({ events, now }) {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="wc-filters" role="group" aria-label="Тип события">
-        <button type="button" className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>Все</button>
-        {Object.entries(MAIN_TYPES).map(([key, t]) => (
-          <button key={key} type="button" className={`is-${key}${filter === key ? ' is-active' : ''}`} onClick={() => setFilter(filter === key ? 'all' : key)}>
-            <i />{t.label}
-          </button>
-        ))}
       </div>
 
       <div className="wc-cal-body">
@@ -430,7 +419,6 @@ function Calendar({ events, now }) {
             <span className="wc-cal-side-title">
               {selected ? humanDate(selected, { weekday: true }) : `${MONTH_NAMES[view.m]}: ${monthEvents.length} ${plural(monthEvents.length, 'событие', 'события', 'событий')}`}
             </span>
-            {selected && <button type="button" className="wc-cal-reset" onClick={() => setSelected(null)}>весь месяц</button>}
           </div>
           {selected && week(selected) && <p className="wc-cal-weeknote">Неделя {week(selected).n} · {week(selected).focus}</p>}
           <div className="wc-cal-list">

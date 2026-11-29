@@ -69,7 +69,7 @@ function Overview({ mod, homework, route }) {
 
   return (
     <section className="page active prg-page is-winter wc-module-overview">
-      <BackLink to="/winter-camp">Winter Camp</BackLink>
+      <BackLink to="/winter-camp">Вернуться на главную</BackLink>
       <div className="prg-hero wm-hero">
         <span className="prg-tag">{mod.tag}</span>
         <h1 className="prg-title">{mod.name}</h1>
@@ -204,8 +204,8 @@ function useLesson(meta) {
   return lesson
 }
 
-function ChapterNavigation({ entry, next, homework, taskPage = false }) {
-  if (!entry) return <Link className="prg-back" to="/winter-camp">К основной программе →</Link>
+function ChapterNavigation({ entry, prev, next, homework, taskPage = false }) {
+  if (!entry) return <Link className="prg-back" to="/winter-camp">Вернуться на главную</Link>
   const needsResult = entry.ch.taskOnly || isCountable(entry.ch)
   const step = needsResult ? chapterStep(entry, homework.byKey) : null
   const status = needsResult ? homework.byKey[entry.key]?.status : null
@@ -219,23 +219,32 @@ function ChapterNavigation({ entry, next, homework, taskPage = false }) {
     : 'Выполни этот шаг, чтобы перейти к следующей главе.'
 
   return (
-    <nav className="wc-chapter-nav" aria-label="Следующий шаг">
-      {hint && <p className="prg-p">{hint}</p>}
-      <div className="wc-chapter-nav-actions">
-        {step && !taskPage && !homework.loading && !homework.error && (
-          <Link className="prg-task-cta-btn" to={step.url}>{step.label}</Link>
-        )}
-        {(canContinue || entry.ch.optional) && (
-          <Link className="prg-task-cta-btn" to={next && !next.needsDirection ? chapterUrl(next) : '/winter-camp'}>
-            {next?.needsDirection ? 'К выбору направления' : next ? `Глава ${next.number}. ${next.ch.title}` : 'К основной программе'}
-          </Link>
-        )}
+    <nav className="wc-chapter-nav" aria-label="Навигация по главам">
+      <div className="wc-chapter-nav-main">
+        {hint && <p className="prg-p">{hint}</p>}
+        <div className="wc-chapter-nav-actions">
+          {step && !taskPage && !homework.loading && !homework.error && (
+            <Link className="prg-task-cta-btn" to={step.url}>{step.label}</Link>
+          )}
+          {(canContinue || entry.ch.optional) && (
+            <Link className="prg-task-cta-btn" to={next && !next.needsDirection ? chapterUrl(next) : '/winter-camp'}>
+              {next?.needsDirection ? 'К выбору направления' : next ? `Глава ${next.number}. ${next.ch.title}` : 'К основной программе'}
+            </Link>
+          )}
+        </div>
       </div>
+      {prev && (
+        <div className="wc-chapter-nav-prev">
+          <Link className="wc-chapter-prev-link" to={chapterUrl(prev)}>
+            ← Предыдущая: Глава {prev.number}. {prev.ch.title}
+          </Link>
+        </div>
+      )}
     </nav>
   )
 }
 
-function Lesson({ mod, meta, user, homework, entry, next }) {
+function Lesson({ mod, meta, user, homework, entry, prev, next }) {
   const navigate = useNavigate()
   const lesson = useLesson(meta)
   const id = taskKey(mod, meta)
@@ -253,7 +262,7 @@ function Lesson({ mod, meta, user, homework, entry, next }) {
 
   return (
     <section className="page active prg-page is-winter">
-      <BackLink to={base(mod)}>{mod.name}</BackLink>
+      <BackLink to="/winter-camp">Вернуться на главную</BackLink>
       <div className="prg-hero">
         <span className="prg-tag">{entry ? `Глава ${entry.number} · ${mod.short}` : meta.label || mod.short}</span>
         <h1 className="prg-title">{meta.title || lesson.title}</h1>
@@ -328,7 +337,7 @@ function Lesson({ mod, meta, user, homework, entry, next }) {
             </section>
           )}
 
-          <ChapterNavigation entry={entry} next={next} homework={homework} />
+          <ChapterNavigation entry={entry} prev={prev} next={next} homework={homework} />
         </div>
       </div>
     </section>
@@ -359,7 +368,7 @@ function NotebookPanel({ task }) {
   )
 }
 
-function Task({ mod, meta, user, homework, entry, next }) {
+function Task({ mod, meta, user, homework, entry, prev, next }) {
   const lesson = useLesson(meta)
   const [data, setData] = useState(null)
   const key = taskKey(mod, meta)
@@ -381,7 +390,7 @@ function Task({ mod, meta, user, homework, entry, next }) {
 
   return (
     <section className="page active prg-page is-winter">
-      <BackLink to={meta.taskOnly ? base(mod) : `${base(mod)}/${meta.ref}`}>{meta.taskOnly ? mod.name : `Конспект: ${meta.title}`}</BackLink>
+      <BackLink to="/winter-camp">Вернуться на главную</BackLink>
       <div className="prg-hero">
         <span className="prg-tag">{entry ? `Глава ${entry.number} · ` : ''}{mod.short} · {kind === 'auto' ? 'тест' : 'задание'}</span>
         <h1 className="prg-title">{meta.task?.title || (meta.taskOnly ? meta.title : kind === 'auto' ? 'Тест к главе' : 'Задание к главе')}</h1>
@@ -423,7 +432,7 @@ function Task({ mod, meta, user, homework, entry, next }) {
           )}
         </div>
       </ProgramContext.Provider>
-      {!waiting && <ChapterNavigation entry={entry} next={next} homework={homework} taskPage />}
+      {!waiting && <ChapterNavigation entry={entry} prev={prev} next={next} homework={homework} taskPage />}
     </section>
   )
 }
@@ -444,8 +453,9 @@ export default function WinterModulePage({ user, task = false }) {
   if (task && meta && !meta.task && !meta.taskOnly) return <Navigate to={`${base(mod)}/${meta.ref}`} replace />
   const position = meta ? route.findIndex(entry => entry.key === taskKey(mod, meta)) : -1
   const entry = route[position]
+  const prev = position > 0 ? route.slice(0, position).reverse().find(item => !item.needsDirection) : null
   const next = entry && route.slice(position + 1).find(item => item.needsDirection || !item.ch.optional)
-  if (meta && (task || meta.taskOnly)) return <Task key={meta.ref} mod={mod} meta={meta} user={user} homework={homework} entry={entry} next={next} />
-  if (meta) return <Lesson key={meta.ref} mod={mod} meta={meta} user={user} homework={homework} entry={entry} next={next} />
+  if (meta && (task || meta.taskOnly)) return <Task key={meta.ref} mod={mod} meta={meta} user={user} homework={homework} entry={entry} prev={prev} next={next} />
+  if (meta) return <Lesson key={meta.ref} mod={mod} meta={meta} user={user} homework={homework} entry={entry} prev={prev} next={next} />
   return <Overview mod={mod} homework={homework} route={route} />
 }

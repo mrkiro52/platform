@@ -174,10 +174,17 @@ router.put('/homework/:key', requireWinterStudent, (req, res) => {
   }
 })
 
-// GET /api/winter/calls/mine — личные созвоны с ментором (для календаря лагеря)
+// GET /api/winter/calls/mine — созвоны для календаря лагеря (личные, общие, групповые по направлению, математика, английский)
 router.get('/calls/mine', requireWinterStudent, (req, res) => {
   try {
-    const rows = db.prepare('SELECT * FROM winter_mentor_calls WHERE user_id = ? ORDER BY date, time').all(req.student.id)
+    const dir = req.student.winter_direction || null
+    const rows = db.prepare(`
+      SELECT * FROM winter_mentor_calls
+       WHERE (type = 'personal' AND user_id = ?)
+          OR type IN ('general', 'math', 'english')
+          OR (type IN ('group_ml', 'group_backend', 'group_security') AND ? IS NOT NULL AND direction = ?)
+       ORDER BY date, time
+    `).all(req.student.id, dir, dir)
     res.json(rows.map(mapCall))
   } catch (e) {
     res.status(500).json({ message: e.message })
@@ -186,7 +193,7 @@ router.get('/calls/mine', requireWinterStudent, (req, res) => {
 
 function mapCall(row) {
   return {
-    id: row.id, mentor: row.mentor, direction: row.direction, date: row.date, time: row.time,
+    id: row.id, type: row.type || 'personal', mentor: row.mentor, direction: row.direction, date: row.date, time: row.time,
     duration: row.duration, topic: row.topic || '', link: row.link || '',
   }
 }
@@ -359,14 +366,29 @@ router.get('/admin/students/:id', requireWinterReview, (req, res) => {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+const CALL_TYPES = new Set(['general', 'group_ml', 'group_backend', 'group_security', 'math', 'english', 'personal'])
+const GROUP_CALL_DIR = { group_ml: 'ml', group_backend: 'backend', group_security: 'security' }
+const CALL_TYPE_LABEL = {
+  general: 'общая лекция',
+  group_ml: 'групповой созвон · ML',
+  group_backend: 'групповой созвон · Backend',
+  group_security: 'групповой созвон · ИБ',
+  math: 'занятие по математике',
+  english: 'занятие по английскому',
+  personal: 'личный созвон с ментором',
+}
 
 const CALL_SELECT = `
   SELECT c.*, u.nickname, u.name, u.winter_direction
     FROM winter_mentor_calls c
-    JOIN users u ON u.id = c.user_id`
+    LEFT JOIN users u ON u.id = c.user_id`
 
 function mapAdminCall(row) {
-  return { ...mapCall(row), user: { id: row.user_id, nickname: row.nickname, name: row.name }, studentDirection: row.winter_direction || null }
+  return {
+    ...mapCall(row),
+    user: row.user_id ? { id: row.user_id, nickname: row.nickname, name: row.name } : null,
+    studentDirection: row.winter_direction || null,
+  }
 }
 
 function callWhen(row) {
@@ -374,22 +396,32 @@ function callWhen(row) {
   return `${d}.${m} в ${row.time} МСК`
 }
 
-// GET /api/winter/admin/calls — ментор видит свои созвоны, главный админ и проверяющий — все
+// GET /api/winter/admin/calls — ментор видит свои личные созвоны, общие и созвоны своего направления;
+// главный админ и проверяющий — все
 router.get('/admin/calls', requireWinterReview, (req, res) => {
   try {
-    const mine = req.user.scope === 'mentor'
-    const rows = db.prepare(`${CALL_SELECT} WHERE (? IS NULL OR c.mentor = ?) ORDER BY c.date, c.time`)
-      .all(mine ? req.user.username : null, mine ? req.user.username : null)
+    if (req.user.scope === 'mentor') {
+      const dir = mentorDirection(req.user)
+      const rows = db.prepare(`
+        ${CALL_SELECT}
+         WHERE c.mentor = ?
+            OR c.type IN ('general', 'math', 'english')
+            OR (c.type IN ('group_ml', 'group_backend', 'group_security') AND ? IS NOT NULL AND c.direction = ?)
+         ORDER BY c.date, c.time
+      `).all(req.user.username, dir, dir)
+      return res.json(rows.map(mapAdminCall))
+    }
+    const rows = db.prepare(`${CALL_SELECT} ORDER BY c.date, c.time`).all()
     res.json(rows.map(mapAdminCall))
   } catch (e) {
     res.status(500).json({ message: e.message })
   }
 })
 
-// POST /api/winter/admin/calls — назначить созвон студенту. Студент получает уведомление,
-// созвон появляется в календаре лагеря у него и в календаре ментора.
+// POST /api/winter/admin/calls — добавить созвон (общая лекция, групповой направления, математика, английский или личный)
 router.post('/admin/calls', requireWinterReview, (req, res) => {
   try {
+    const type = CALL_TYPES.has(req.body?.type) ? req.body.type : 'personal'
     const { userId, date, time } = req.body || {}
     const duration = Number(req.body?.duration) || 30
     const topic = String(req.body?.topic || '').trim().slice(0, 300)
@@ -398,20 +430,36 @@ router.post('/admin/calls', requireWinterReview, (req, res) => {
     if (!TIME_RE.test(String(time))) return res.status(400).json({ message: 'Укажи время в формате ЧЧ:ММ' })
     if (!Number.isInteger(duration) || duration < 10 || duration > 240) return res.status(400).json({ message: 'Длительность — от 10 до 240 минут' })
     if (link && !/^https?:\/\//i.test(link)) return res.status(400).json({ message: 'Ссылка должна начинаться с http:// или https://' })
-    const u = db.prepare('SELECT id, winter_direction FROM users WHERE id = ? AND is_winter_camp_2027 = 1').get(Number(userId))
-    if (!u || !canSeeStudent(req, u.winter_direction)) return res.status(404).json({ message: 'Студент не найден' })
+    if (type !== 'personal' && !topic) return res.status(400).json({ message: 'Укажи название созвона' })
+
+    let targetUser = null
+    let direction = GROUP_CALL_DIR[type] || null
+    if (type === 'personal') {
+      targetUser = db.prepare('SELECT id, winter_direction FROM users WHERE id = ? AND is_winter_camp_2027 = 1').get(Number(userId))
+      if (!targetUser || !canSeeStudent(req, targetUser.winter_direction)) return res.status(404).json({ message: 'Студент не найден' })
+      direction = mentorDirection(req.user) || targetUser.winter_direction || null
+    } else if (req.user.scope === 'mentor') {
+      const mDir = mentorDirection(req.user)
+      if (direction && direction !== mDir) return res.status(403).json({ message: 'Нельзя создавать созвон для другого направления' })
+    }
 
     const info = db.prepare(`
-      INSERT INTO winter_mentor_calls (mentor, direction, user_id, date, time, duration, topic, link, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(req.user.username, mentorDirection(req.user) || u.winter_direction || null, u.id, date, time, duration, topic, link, new Date().toISOString())
+      INSERT INTO winter_mentor_calls (type, mentor, direction, user_id, date, time, duration, topic, link, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(type, req.user.username, direction, targetUser ? targetUser.id : null, date, time, duration, topic, link, new Date().toISOString())
     const row = db.prepare(`${CALL_SELECT} WHERE c.id = ?`).get(info.lastInsertRowid)
-    notify({
-      userId: u.id,
-      type: 'mentor_call',
-      preview: `Зимний лагерь · личный созвон с ментором ${callWhen(row)}${topic ? ` — ${topic}` : ''}`,
-      link: '/winter-camp#calendar',
-    })
+
+    const preview = `Зимний лагерь · ${CALL_TYPE_LABEL[type]} ${callWhen(row)}${topic ? ` — ${topic}` : ''}`
+    if (targetUser) {
+      notify({ userId: targetUser.id, type: 'mentor_call', preview, link: '/winter-camp#calendar' })
+    } else if (direction) {
+      const students = db.prepare('SELECT id FROM users WHERE is_winter_camp_2027 = 1 AND winter_direction = ?').all(direction)
+      for (const st of students) notify({ userId: st.id, type: 'mentor_call', preview, link: '/winter-camp#calendar' })
+    } else {
+      const students = db.prepare('SELECT id FROM users WHERE is_winter_camp_2027 = 1').all()
+      for (const st of students) notify({ userId: st.id, type: 'mentor_call', preview, link: '/winter-camp#calendar' })
+    }
+
     res.status(201).json(mapAdminCall(row))
   } catch (e) {
     res.status(500).json({ message: e.message })
@@ -426,12 +474,14 @@ router.delete('/admin/calls/:id', requireWinterReview, (req, res) => {
       return res.status(404).json({ message: 'Созвон не найден' })
     }
     db.prepare('DELETE FROM winter_mentor_calls WHERE id = ?').run(row.id)
-    notify({
-      userId: row.user_id,
-      type: 'mentor_call_cancel',
-      preview: `Зимний лагерь · созвон с ментором ${callWhen(row)} отменён`,
-      link: '/winter-camp#calendar',
-    })
+    if (row.user_id) {
+      notify({
+        userId: row.user_id,
+        type: 'mentor_call_cancel',
+        preview: `Зимний лагерь · созвон с ментором ${callWhen(row)} отменён`,
+        link: '/winter-camp#calendar',
+      })
+    }
     res.json({ ok: true })
   } catch (e) {
     res.status(500).json({ message: e.message })

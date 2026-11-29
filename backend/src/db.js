@@ -1515,6 +1515,37 @@ function migrate() {
       db.pragma('user_version = 54')
     }).immediate()
   }
+  // Миграция 55: типы созвонов в winter_mentor_calls (general, group_ml, group_backend, group_security, math, english, personal)
+  // и необязательный user_id (NULL для общих и групповых созвонов)
+  if (db.pragma('user_version', { simple: true }) < 55) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 55) return
+      db.exec(`
+        CREATE TABLE winter_mentor_calls_new (
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          type       TEXT    NOT NULL DEFAULT 'personal',
+          mentor     TEXT    NOT NULL,
+          direction  TEXT,
+          user_id    INTEGER,
+          date       TEXT    NOT NULL,
+          time       TEXT    NOT NULL,
+          duration   INTEGER NOT NULL DEFAULT 30,
+          topic      TEXT    NOT NULL DEFAULT '',
+          link       TEXT    NOT NULL DEFAULT '',
+          created_at TEXT    NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        INSERT INTO winter_mentor_calls_new (id, type, mentor, direction, user_id, date, time, duration, topic, link, created_at)
+        SELECT id, 'personal', mentor, direction, user_id, date, time, duration, topic, link, created_at FROM winter_mentor_calls;
+        DROP TABLE winter_mentor_calls;
+        ALTER TABLE winter_mentor_calls_new RENAME TO winter_mentor_calls;
+        CREATE INDEX IF NOT EXISTS idx_winter_calls_user ON winter_mentor_calls(user_id, date);
+        CREATE INDEX IF NOT EXISTS idx_winter_calls_mentor ON winter_mentor_calls(mentor, date);
+      `)
+      db.pragma('user_version = 55')
+      console.log('✅ Migration 55 completed: winter_mentor_calls supports call types')
+    }).immediate()
+  }
 }
 
 migrate()

@@ -131,9 +131,9 @@
   padding: 16px 20px; border-radius: var(--radius-lg); border: 1px solid var(--w-line);
   background: radial-gradient(420px 160px at 0% 0%, rgba(91,200,245,0.16), transparent 70%), linear-gradient(135deg, #0C1B27 0%, #101014 70%);
 }
-.wc-top-main { display: flex; align-items: stretch; gap: 14px; min-width: 0; }
+.wc-top-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .wc-top-flake {
-  flex-shrink: 0; align-self: stretch; aspect-ratio: 1 / 1; min-width: 48px; border-radius: 14px;
+  flex: 0 0 58px; width: 58px; height: 58px; border-radius: 14px;
   display: grid; place-items: center; color: var(--w-soft);
   background: linear-gradient(135deg, rgba(91,200,245,0.35), rgba(91,200,245,0.08)); border: 1px solid var(--w-line);
 }
@@ -327,7 +327,7 @@
 .wc-dot.is-read:hover { background: rgba(91,200,245,0.42); }
 /* Внешнее кольцо вокруг кружка — статус ДЗ (или заполнено сразу, если только теория) */
 .wc-dot.is-ring-todo { border-color: rgba(255,255,255,0.18); }
-.wc-dot.is-optional.is-ring-todo { border-style: dashed; }
+.wc-dot.is-optional { border-style: dashed; }
 .wc-dot.is-ring-done { border-color: var(--hw-approved); box-shadow: 0 0 0 2px rgba(63,185,80,0.22); }
 .wc-dot.is-ring-submitted { border-color: var(--hw-submitted); box-shadow: 0 0 0 2px rgba(255,214,10,0.20); }
 .wc-dot.is-ring-rework { border-color: var(--hw-rework); box-shadow: 0 0 0 2px rgba(255,159,80,0.22); }
@@ -355,8 +355,14 @@
 .wc-donut-seg { transition: stroke-dasharray .6s ease; }
 .wc-donut-num { font: 800 20px var(--font-syne); fill: var(--text-primary); text-anchor: middle; }
 .wc-donut-sub { font: 600 9px var(--font-inter); fill: var(--text-tertiary); text-anchor: middle; }
-.wc-legend { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
-.wc-legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.wc-card-title-link { color: inherit; text-decoration: none; transition: color .15s; }
+.wc-card-title-link:hover { color: var(--w-text); }
+.wc-legend { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.wc-legend li a {
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary);
+  text-decoration: none; padding: 4px 8px; margin: 0 -8px; border-radius: 7px; transition: background .15s, color .15s;
+}
+.wc-legend li a:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 .wc-legend i { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; background: var(--bg-tertiary); border: 1px solid var(--border-color); }
 .wc-legend .is-approved i { background: var(--hw-approved); border-color: transparent; }
 .wc-legend .is-submitted i { background: var(--hw-submitted); border-color: transparent; }
@@ -397,6 +403,7 @@
 .wc-filters .is-mentor i, .wc-cal-marks .is-mentor, .wc-ev-type.is-mentor i { background: var(--c-mentor); }
 .wc-filters .is-leetcode i, .wc-cal-marks .is-leetcode, .wc-ev-type.is-leetcode i { background: var(--c-leetcode); }
 .wc-filters .is-personal i, .wc-cal-marks .is-personal, .wc-ev-type.is-personal i { background: var(--c-personal); }
+.wc-cal-marks .is-english, .wc-ev-type.is-english i { background: var(--w); }
 .wc-cal-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .wc-cal-month { font-family: var(--font-syne); font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
 .wc-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
@@ -414,11 +421,10 @@
 .wc-cal-num { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 .wc-cal-marks { display: flex; gap: 3px; min-height: 6px; }
 .wc-cal-marks i { width: 6px; height: 6px; }
-.wc-cal-side { min-width: 0; display: flex; flex-direction: column; padding: 14px; border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border-color); }
+.wc-cal-side { min-width: 0; display: flex; flex-direction: column; padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border-color); }
 .wc-cal-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.wc-cal-side-title { font-family: var(--font-syne); font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.wc-cal-reset { cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--w-text); background: none; border: none; padding: 0; white-space: nowrap; }
-.wc-cal-weeknote { margin: 6px 0 0; font-size: 12.5px; color: var(--text-tertiary); }
+.wc-cal-side-title { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+.wc-cal-weeknote { margin: 4px 0 0; font-size: 12.5px; color: var(--text-tertiary); line-height: 1.45; }
 .wc-cal-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
 .wc-ev { padding: 10px 12px; border-radius: 10px; background: var(--bg-secondary); border: 1px solid var(--border-color); }
 .wc-ev.is-past { opacity: .6; }
@@ -632,20 +638,55 @@ a.wmath-link:hover { border-color: var(--w); }
 .wc-aside-panel > .wc-card { border: 0; padding: 8px 12px 12px; }
 .wc-aside-panel > .wc-top-progress { padding: 0 14px 14px; }
 .wc-aside-panel .wc-cal-body { grid-template-columns: minmax(0, 1fr); }
-.wc-aside-panel .wc-cal-side { border: 0; padding: 0; }
+.wc-aside-panel .wc-cal-side { padding: 12px 14px; }
 .wc-aside-panel .wc-hw-body { flex-wrap: wrap; }
 .wc-aside-panel .wc-hw-month { grid-template-columns: 58px minmax(0, 1fr) auto; }
 
 .wc-chapter-nav {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px;
+  display: flex; flex-direction: column; gap: 12px;
   padding: 14px 16px; border: 1px solid var(--w-line); border-radius: var(--radius-md);
   background: var(--w-dim); margin-top: 16px;
 }
+.wc-chapter-nav-main { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; }
 .wc-chapter-nav .prg-task-cta-btn {
   display: inline-block; max-width: 100%; white-space: normal; text-align: center; text-decoration: none;
 }
 .wc-chapter-nav p { flex: 1 1 220px; margin: 0; }
 .wc-chapter-nav-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+.wc-chapter-nav-prev { padding-top: 10px; border-top: 1px solid var(--w-line); }
+.wc-chapter-prev-link { font-size: 13px; font-weight: 600; color: var(--w-text); text-decoration: none; }
+.wc-chapter-prev-link:hover { color: var(--w-soft); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Страница всех домашних заданий зимнего лагеря */
+.wc-hw-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.wc-hw-filter {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill); padding: 7px 14px; transition: border-color .15s, background .15s, color .15s;
+}
+.wc-hw-filter:hover { border-color: var(--w-line); color: var(--text-primary); }
+.wc-hw-filter.is-active { background: var(--w-dim); border-color: var(--w); color: var(--text-primary); }
+.wc-hw-filter b { font-variant-numeric: tabular-nums; color: var(--w-text); }
+.wc-hw-list { display: flex; flex-direction: column; gap: 8px; }
+.wc-hw-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg-secondary);
+  border: 1px solid var(--border-color); text-decoration: none; transition: border-color .15s, background .15s;
+}
+.wc-hw-item:hover { border-color: var(--w-line); background: var(--bg-tertiary); }
+.wc-hw-item-main { min-width: 0; flex: 1 1 260px; }
+.wc-hw-item-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.wc-hw-item-mod { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--w-text); }
+.wc-hw-item-opt { font-size: 11px; color: var(--text-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-pill); padding: 1px 7px; }
+.wc-hw-item-title { font-size: 14.5px; font-weight: 700; color: var(--text-primary); line-height: 1.4; }
+.wc-hw-item-comment { margin-top: 6px; font-size: 12.5px; color: var(--hw-rework); line-height: 1.45; }
+.wc-hw-item-side { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.wc-hw-badge { font-size: 11.5px; font-weight: 700; border-radius: var(--radius-pill); padding: 4px 10px; }
+.wc-hw-badge.is-approved { background: rgba(63,185,80,0.14); color: var(--hw-approved); }
+.wc-hw-badge.is-submitted { background: rgba(255,214,10,0.14); color: var(--hw-submitted); }
+.wc-hw-badge.is-rework { background: rgba(255,159,80,0.14); color: var(--hw-rework); }
+.wc-hw-badge.is-todo { background: rgba(255,255,255,0.06); color: var(--text-tertiary); }
+.wc-hw-go { font-size: 13px; font-weight: 700; color: var(--w-text); }
 .wc-plan.wc-month-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .wc-month-picker .wc-plan-month {
   align-items: flex-start; gap: 4px; text-align: left; color: var(--text-secondary);

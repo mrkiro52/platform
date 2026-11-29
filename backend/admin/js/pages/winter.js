@@ -247,9 +247,55 @@ const WinterHomeworkItemPage = {
 
 const WINTER_DIR_NAMES = { ml: 'Машинное обучение', backend: 'Backend-разработка', security: 'Информационная безопасность' }
 const WCAL_WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const WCAL_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
+
+const WINTER_CALL_TYPES = {
+  personal: { label: 'Индивидуальный созвон', short: '1:1', color: 'personal' },
+  general: { label: 'Общая лекция', short: 'Лекция', color: 'general' },
+  group_ml: { label: 'Групповой · ML', short: 'ML', color: 'group' },
+  group_backend: { label: 'Групповой · Backend', short: 'Backend', color: 'group' },
+  group_security: { label: 'Групповой · Кибербезопасность', short: 'ИБ', color: 'group' },
+  math: { label: 'Занятие · Математика', short: 'Матем.', color: 'math' },
+  english: { label: 'Занятие · Английский', short: 'Англ.', color: 'english' },
+}
+
+// Базовое расписание лагеря (из schedule.js), чтобы менторы и админы сразу видели все лекции и занятия в календаре
+const WINTER_BASE_SCHEDULE = [
+  { date: '2026-12-05', type: 'general', topic: 'Python: изучаем основы (для новичков)' },
+  { date: '2026-12-06', type: 'general', topic: 'Python: вопросы с собеседований (для опытных)' },
+  { date: '2026-12-12', type: 'general', topic: 'Полный гайд по алгоритмам' },
+  { date: '2026-12-19', type: 'general', topic: 'Полный гайд по структурам данных' },
+  { date: '2026-12-26', type: 'general', topic: 'Полный гайд по базам данных и SQL' },
+  { date: '2027-01-09', type: 'general', topic: 'Системный дизайн для всех' },
+  { date: '2027-01-16', type: 'general', topic: 'Кибербезопасность: основы для всех' },
+  { date: '2027-01-23', type: 'general', topic: 'Инженерия и процессы: тестирование, CI/CD, Docker и логи' },
+  { date: '2027-01-30', type: 'general', topic: 'Работаем на пару с ИИ: как не превратиться в вайбкодера' },
+  { date: '2027-02-06', type: 'general', topic: 'Как составить резюме и разбор резюме студентов' },
+  { date: '2027-02-13', type: 'general', topic: 'Как рассказать о себе и отвечать на вопросы' },
+  { date: '2027-02-20', type: 'general', topic: 'Как оформить свои соцсети и аккаунты' },
+  { date: '2027-02-27', type: 'general', topic: 'Как оформить пет-проекты' },
+  { date: '2026-12-07', type: 'math', time: '20:00', topic: 'Математика 1 · Арифметика, проценты и алгебраические уравнения' },
+  { date: '2026-12-14', type: 'math', time: '20:00', topic: 'Математика 2 · Математическая логика, функции и производные' },
+  { date: '2026-12-21', type: 'math', time: '20:00', topic: 'Математика 3 · Линейная алгебра: векторы, матрицы и определители' },
+  { date: '2026-12-28', type: 'math', time: '20:00', topic: 'Математика 4 · Основы теории вероятностей и формула Байеса' },
+  { date: '2027-01-11', type: 'math', time: '20:00', topic: 'Математика 5 · Распределения, матожидание и дисперсия' },
+  { date: '2027-01-18', type: 'math', time: '20:00', topic: 'Математика 6 · Описательная статистика и доверительные интервалы' },
+  { date: '2027-01-25', type: 'math', time: '20:00', topic: 'Математика 7 · Проверка гипотез' },
+  { date: '2027-02-01', type: 'math', time: '20:00', topic: 'Математика 8 · Повторение пройденного материала' },
+  { date: '2027-01-13', type: 'group', topic: 'Созвон с ментором направления 1' },
+  { date: '2027-01-20', type: 'group', topic: 'Созвон с ментором направления 2' },
+  { date: '2027-01-27', type: 'group', topic: 'Созвон с ментором направления 3' },
+  { date: '2027-02-02', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 1' },
+  { date: '2027-02-04', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 2' },
+  { date: '2027-02-09', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 3' },
+  { date: '2027-02-11', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 4' },
+  { date: '2027-02-16', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 5' },
+  { date: '2027-02-18', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 6' },
+  { date: '2027-02-23', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 7' },
+  { date: '2027-02-25', type: 'leetcode', topic: 'Нарешиваем LeetCode · встреча 8' },
+].map((e, i) => ({ ...e, id: `base-${i}`, builtin: true }))
 
 function wStudentLogin(s) { return s.nickname || s.name || `#${s.id}` }
-const wMonday = (day) => addDays(day, -((dayDate(day).getUTCDay() + 6) % 7))
 
 function wKpi(label, value, iconName, foot = '', lime = false) {
   return `
@@ -260,76 +306,109 @@ function wKpi(label, value, iconName, foot = '', lime = false) {
     </div>`
 }
 
-// Календарь созвонов на неделю: семь колонок, в каждой — созвоны дня
+function wMonthGrid(year, month) {
+  const first = new Date(Date.UTC(year, month, 1))
+  const shift = (first.getUTCDay() + 6) % 7
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(Date.UTC(year, month, 1 - shift + i))
+    return { iso: d.toISOString().slice(0, 10), m: d.getUTCMonth(), day: d.getUTCDate() }
+  })
+}
+
+// Месячный календарь созвонов: перелистывание месяцев, базовые лекции и назначенные созвоны
 const WinterCalls = {
   calls: [],
-  week: '',
+  view: null, // { y, m }
   onChange: null,
 
   card(calls, onChange) {
     WinterCalls.calls = calls
     WinterCalls.onChange = onChange
     const today = mskDay()
-    const next = calls.find(c => c.date >= today)
-    WinterCalls.week = WinterCalls.week || wMonday(next ? next.date : today)
+    if (!WinterCalls.view) {
+      const ref = today < '2026-12-01' ? '2026-12-01' : today
+      const d = dayDate(ref)
+      WinterCalls.view = { y: d.getUTCFullYear(), m: d.getUTCMonth() }
+    }
     return `<section class="card wcal" id="wcal">${WinterCalls.inner()}</section>`
   },
 
+  allEvents() {
+    return [...WINTER_BASE_SCHEDULE, ...WinterCalls.calls].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
+  },
+
   inner() {
-    const week = WinterCalls.week
+    const { y, m } = WinterCalls.view
     const today = mskDay()
-    const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
+    const cells = wMonthGrid(y, m)
+    const all = WinterCalls.allEvents()
     const upcoming = WinterCalls.calls.filter(c => c.date >= today).length
-    const range = `${dayLabel(days[0], { short: true })} — ${dayLabel(days[6], { short: true })}`
+    const monthTitle = `${WCAL_MONTHS[m]} ${y}`
     return `
       <div class="wcal-head">
         <div>
           <div class="card-title">Календарь созвонов</div>
-          <div class="muted wcal-sub">${upcoming ? `Впереди: ${fmt(upcoming)} ${plural(upcoming, 'созвон', 'созвона', 'созвонов')}` : 'Впереди созвонов нет'}</div>
+          <div class="muted wcal-sub">${upcoming ? `Назначено впереди: ${fmt(upcoming)} ${plural(upcoming, 'созвон', 'созвона', 'созвонов')}` : 'Расписание лекций и созвонов лагеря'}</div>
         </div>
         <div class="wcal-nav">
-          <button class="btn-icon is-bordered" onclick="WinterCalls.shift(-1)" aria-label="Предыдущая неделя">${icon('chevron-left', 17)}</button>
+          <button class="btn-icon is-bordered" onclick="WinterCalls.shift(-1)" aria-label="Предыдущий месяц">${icon('chevron-left', 17)}</button>
           <button class="btn btn-secondary btn-sm" onclick="WinterCalls.shift(0)">Сегодня</button>
-          <button class="btn-icon is-bordered" onclick="WinterCalls.shift(1)" aria-label="Следующая неделя">${icon('chevron-right', 17)}</button>
-          <span class="wcal-range">${range}</span>
-          <button class="btn btn-primary btn-sm" onclick="WinterCalls.open()">${icon('plus', 14)}Назначить созвон</button>
+          <button class="btn-icon is-bordered" onclick="WinterCalls.shift(1)" aria-label="Следующий месяц">${icon('chevron-right', 17)}</button>
+          <span class="wcal-range">${monthTitle}</span>
+          <button class="btn btn-primary btn-sm" onclick="WinterCalls.open()">${icon('plus', 14)}Добавить созвон</button>
         </div>
       </div>
-      <div class="wcal-grid">
-        ${days.map((day, i) => {
-          const list = WinterCalls.calls.filter(c => c.date === day)
+      <div class="wcal-grid is-month">
+        ${WCAL_WD.map(w => `<div class="wcal-wd">${w}</div>`).join('')}
+        ${cells.map(cell => {
+          const day = cell.iso
+          const list = all.filter(c => c.date === day)
+          const out = cell.m !== m
           return `
-            <div class="wcal-day${day === today ? ' is-today' : ''}${day < today ? ' is-past' : ''}">
-              <div class="wcal-day-head"><span>${WCAL_WD[i]}</span><b>${Number(day.slice(8))}</b></div>
-              ${list.map(c => `
-                <button class="wcal-call" onclick="WinterCalls.show(${c.id})" title="${esc(c.topic || 'Созвон')}">
-                  <span class="wcal-time">${esc(c.time)} · ${fmt(c.duration)} мин</span>
-                  <span class="wcal-who">${esc(wStudentLogin(c.user))}</span>
-                  ${c.topic ? `<span class="wcal-topic">${esc(c.topic)}</span>` : ''}
-                  ${Session.scope !== 'mentor' ? `<span class="wcal-topic">ментор ${esc(c.mentor)}</span>` : ''}
-                </button>`).join('')}
+            <div class="wcal-day${out ? ' is-out' : ''}${day === today ? ' is-today' : ''}${day < today ? ' is-past' : ''}">
+              <div class="wcal-day-head"><b>${cell.day}</b></div>
+              ${list.map(c => {
+                const meta = WINTER_CALL_TYPES[c.type] || (c.type === 'leetcode' ? { short: 'LeetCode', color: 'leetcode' } : { short: 'Ментор', color: 'group' })
+                const who = c.user ? wStudentLogin(c.user) : meta.short
+                const clickArg = c.builtin ? `'${c.id}'` : c.id
+                return `
+                  <button class="wcal-call is-${meta.color}${c.builtin ? ' is-builtin' : ''}" onclick="WinterCalls.show(${clickArg})" title="${esc(c.topic || meta.label)}">
+                    <span class="wcal-time">${c.time ? esc(c.time) : 'чат'}${c.duration ? ` · ${fmt(c.duration)}м` : ''}</span>
+                    <span class="wcal-who">${esc(who)}</span>
+                    ${c.topic ? `<span class="wcal-topic">${esc(c.topic)}</span>` : ''}
+                  </button>`
+              }).join('')}
             </div>`
         }).join('')}
       </div>`
   },
 
   shift(dir) {
-    WinterCalls.week = dir ? addDays(WinterCalls.week, dir * 7) : wMonday(mskDay())
+    if (!dir) {
+      const today = mskDay()
+      const d = dayDate(today < '2026-12-01' ? '2026-12-01' : today)
+      WinterCalls.view = { y: d.getUTCFullYear(), m: d.getUTCMonth() }
+    } else {
+      const next = new Date(Date.UTC(WinterCalls.view.y, WinterCalls.view.m + dir, 1))
+      WinterCalls.view = { y: next.getUTCFullYear(), m: next.getUTCMonth() }
+    }
     const el = $('#wcal')
     if (el) el.innerHTML = WinterCalls.inner()
   },
 
   show(id) {
-    const c = WinterCalls.calls.find(x => x.id === id)
+    const c = WinterCalls.allEvents().find(x => x.id === id)
     if (!c) return
-    const mine = Session.scope !== 'mentor' || c.mentor === Session.username
+    const meta = WINTER_CALL_TYPES[c.type] || { label: c.type === 'leetcode' ? 'Нарешиваем LeetCode' : 'Созвон с ментором направления' }
+    const mine = !c.builtin && (Session.scope !== 'mentor' || c.mentor === Session.username)
     Modal.open(`
-      ${modalHead('Созвон с ментором', `${esc(dayLabel(c.date, { weekday: true }))} · ${esc(c.time)} МСК · ${fmt(c.duration)} мин`)}
+      ${modalHead(esc(meta.label), `${esc(dayLabel(c.date, { weekday: true }))} · ${c.time ? `${esc(c.time)} МСК` : 'время уточняется'}${c.duration ? ` · ${fmt(c.duration)} мин` : ''}`)}
       <div class="modal-text">
-        <p><b>Студент:</b> <a href="${BASE}/winter/students/${c.user.id}" onclick="Modal.close()">${esc(wStudentLogin(c.user))}</a></p>
-        <p><b>Ментор:</b> ${esc(c.mentor)}</p>
-        ${c.topic ? `<p><b>Тема:</b> ${esc(c.topic)}</p>` : ''}
+        ${c.user ? `<p><b>Студент:</b> <a href="${BASE}/winter/students/${c.user.id}" onclick="Modal.close()">${esc(wStudentLogin(c.user))}</a></p>` : ''}
+        ${c.mentor ? `<p><b>Добавил:</b> ${esc(c.mentor)}</p>` : ''}
+        ${c.topic ? `<p><b>Название / тема:</b> ${esc(c.topic)}</p>` : ''}
         ${c.link ? `<p><b>Ссылка:</b> <a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${esc(c.link)}</a></p>` : ''}
+        ${c.builtin ? '<p class="muted">Базовое событие из расписания зимнего лагеря.</p>' : ''}
       </div>
       <div class="modal-actions">
         ${mine ? `<button class="btn btn-danger" onclick="WinterCalls.cancel(${c.id})">${icon('x', 14)}Отменить созвон</button>` : ''}
@@ -339,7 +418,7 @@ const WinterCalls = {
 
   async cancel(id) {
     Modal.close()
-    const ok = await confirmDialog({ title: 'Отменить созвон?', text: 'Студент получит уведомление, созвон пропадёт из его календаря.', confirm: 'Отменить созвон', cancel: 'Не отменять', danger: true })
+    const ok = await confirmDialog({ title: 'Отменить созвон?', text: 'Созвон будет удалён из календаря.', confirm: 'Отменить созвон', cancel: 'Не отменять', danger: true })
     if (!ok) return
     try {
       await api(`/api/winter/admin/calls/${id}`, { method: 'DELETE' })
@@ -348,23 +427,48 @@ const WinterCalls = {
     } catch (e) { toast(`Не получилось: ${e.message}`, 'err') }
   },
 
+  onTypeChange() {
+    const type = $('#wcall-type')?.value || 'personal'
+    const isPersonal = type === 'personal'
+    const userField = $('#wcall-user-field')
+    const userSel = $('#wcall-user')
+    const topicInput = $('#wcall-topic')
+    const topicHint = $('#wcall-topic-hint')
+    if (userField) userField.hidden = !isPersonal
+    if (userSel) userSel.required = isPersonal
+    if (topicInput) topicInput.required = !isPersonal
+    if (topicHint) topicHint.textContent = isPersonal ? '— по желанию' : '— обязательно'
+  },
+
   // students — кого можно выбрать; studentId — выбран заранее (со страницы студента)
   async open(studentId = null, students = null) {
     let list = students || WinterStudentsPage.list
     if (!list || !list.length) {
       try { list = await api('/api/winter/admin/students') } catch (e) { return toast(`Не получилось: ${e.message}`, 'err') }
     }
-    if (!list.length) return toast('Студентов пока нет', 'err')
     const today = mskDay()
+    const allowedTypes = Session.scope === 'mentor'
+      ? Object.entries(WINTER_CALL_TYPES).filter(([k]) => !k.startsWith('group_') || k === `group_${Session.direction}`)
+      : Object.entries(WINTER_CALL_TYPES)
     Modal.open(`
-      ${modalHead('Назначить созвон', 'Созвон появится в твоём календаре и в календаре лагеря у студента')}
+      ${modalHead('Добавить созвон', 'Созвон появится в календаре админки и у студентов в календаре лагеря')}
       <form id="wcall-form" autocomplete="off">
         <div class="field">
+          <label for="wcall-type">Тип созвона</label>
+          <select id="wcall-type" onchange="WinterCalls.onTypeChange()">
+            ${allowedTypes.map(([k, v]) => `<option value="${k}" ${k === 'personal' ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" id="wcall-user-field">
           <label for="wcall-user">Студент</label>
           <select id="wcall-user" required>
             ${studentId ? '' : '<option value="">Выбери студента</option>'}
             ${list.map(s => `<option value="${s.id}" ${s.id === studentId ? 'selected' : ''}>${esc(wStudentLogin(s))}${s.name && s.name !== s.nickname ? ` · ${esc(s.name)}` : ''}</option>`).join('')}
           </select>
+        </div>
+        <div class="field">
+          <label for="wcall-topic">Название <span class="muted" id="wcall-topic-hint">— по желанию</span></label>
+          <input id="wcall-topic" maxlength="300" placeholder="Например: разбор домашки или лекция по Docker"/>
         </div>
         <div class="form-row">
           <div class="field"><label for="wcall-date">Дата</label><input id="wcall-date" type="date" min="${today}" value="${addDays(today, 1)}" required/></div>
@@ -372,36 +476,40 @@ const WinterCalls = {
         </div>
         <div class="field">
           <label for="wcall-dur">Длительность</label>
-          <select id="wcall-dur">${[15, 30, 45, 60, 90].map(m => `<option value="${m}" ${m === 30 ? 'selected' : ''}>${m} минут</option>`).join('')}</select>
+          <select id="wcall-dur">${[15, 30, 45, 60, 90, 120].map(m => `<option value="${m}" ${m === 30 ? 'selected' : ''}>${m} минут</option>`).join('')}</select>
         </div>
-        <div class="field"><label for="wcall-topic">Тема <span class="muted">— по желанию</span></label><input id="wcall-topic" maxlength="300" placeholder="Например: разбор домашки по ансамблям"/></div>
         <div class="field"><label for="wcall-link">Ссылка на созвон <span class="muted">— по желанию</span></label><input id="wcall-link" type="url" maxlength="500" placeholder="https://telemost.yandex.ru/..."/></div>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" onclick="Modal.close()">Отмена</button>
-          <button type="submit" class="btn btn-primary" id="wcall-save">${icon('check', 14)}Назначить</button>
+          <button type="submit" class="btn btn-primary" id="wcall-save">${icon('check', 14)}Добавить</button>
         </div>
       </form>`)
+    WinterCalls.onTypeChange()
     $('#wcall-form').addEventListener('submit', WinterCalls.save)
   },
 
   async save(e) {
     e.preventDefault()
+    const type = $('#wcall-type').value
     const body = {
-      userId: Number($('#wcall-user').value),
+      type,
+      userId: type === 'personal' ? Number($('#wcall-user').value) : null,
       date: $('#wcall-date').value,
       time: $('#wcall-time').value,
       duration: Number($('#wcall-dur').value),
       topic: $('#wcall-topic').value.trim(),
       link: $('#wcall-link').value.trim(),
     }
-    if (!body.userId) return toast('Выбери студента', 'err')
+    if (type === 'personal' && !body.userId) return toast('Выбери студента', 'err')
+    if (type !== 'personal' && !body.topic) return toast('Укажи название созвона', 'err')
     const btn = $('#wcall-save')
     btn.disabled = true
     try {
       const call = await api('/api/winter/admin/calls', { method: 'POST', body })
       Modal.close()
-      toast('Созвон назначен — студент получил уведомление')
-      WinterCalls.week = wMonday(call.date)
+      toast('Созвон добавлен в календарь')
+      const d = dayDate(call.date)
+      WinterCalls.view = { y: d.getUTCFullYear(), m: d.getUTCMonth() }
       WinterCalls.onChange && WinterCalls.onChange()
     } catch (err) {
       btn.disabled = false
@@ -412,6 +520,7 @@ const WinterCalls = {
 
 const WinterStudentsPage = {
   list: [],
+  q: '',
 
   head(sub) {
     const dir = Session.scope === 'mentor' ? WINTER_DIR_NAMES[Session.direction] : ''
@@ -423,6 +532,11 @@ const WinterStudentsPage = {
         ${Session.isMain ? `<a class="btn btn-secondary" href="${BASE}/users?filter=winter">${icon('users')}Выдать доступ</a>` : ''}`,
     })
   },
+
+  search: debounce((value) => {
+    WinterStudentsPage.q = value.trim()
+    WinterStudentsPage.paintTable()
+  }, 120),
 
   async render(view, ctx) {
     view.innerHTML = WinterStudentsPage.head('') + skeleton({ rows: 8, kpis: 4 })
@@ -449,6 +563,30 @@ const WinterStudentsPage = {
       </div>
       ${WinterCalls.card(calls, () => Router.reload())}
       ${list.length ? `
+        <div class="toolbar">
+          <div class="spacer"></div>
+          ${searchBox('wst-q', WinterStudentsPage.q, 'Поиск по никнейму или имени', 'WinterStudentsPage.search')}
+        </div>
+        <div id="wst-table"></div>`
+      : `<div class="card">${emptyState('users', 'Студентов пока нет', Session.scope === 'mentor' ? 'Здесь появятся студенты твоего направления' : 'Доступ к зимнему лагерю и направление выдаются в разделе «Пользователи»')}</div>`}`
+    if (list.length) WinterStudentsPage.paintTable()
+  },
+
+  paintTable() {
+    const el = $('#wst-table')
+    if (!el) return
+    const showDir = Session.scope !== 'mentor'
+    const q = WinterStudentsPage.q.toLowerCase()
+    const rows = q
+      ? WinterStudentsPage.list.filter(s =>
+          String(s.nickname || '').toLowerCase().includes(q) ||
+          String(s.name || '').toLowerCase().includes(q))
+      : WinterStudentsPage.list
+    if (!rows.length) {
+      el.innerHTML = `<div class="card">${emptyState('search', 'Никого не нашли', 'Попробуй другой никнейм или имя')}</div>`
+      return
+    }
+    el.innerHTML = `
       <div class="table-wrap">
         <table class="tbl">
           <thead><tr>
@@ -456,7 +594,7 @@ const WinterStudentsPage = {
             <th class="r">Сдано</th><th class="r">На проверке</th><th class="r">Принято</th><th class="r">Правки</th>
             <th>Последняя сдача</th><th></th>
           </tr></thead>
-          <tbody>${list.map(s => {
+          <tbody>${rows.map(s => {
             const login = wStudentLogin(s)
             const pct = s.total ? Math.min(100, Math.round((s.approved / s.total) * 100)) : 0
             return `
@@ -481,7 +619,7 @@ const WinterStudentsPage = {
               </tr>`
           }).join('')}</tbody>
         </table>
-      </div>` : `<div class="card">${emptyState('users', 'Студентов пока нет', Session.scope === 'mentor' ? 'Здесь появятся студенты твоего направления' : 'Доступ к зимнему лагерю и направление выдаются в разделе «Пользователи»')}</div>`}`
+      </div>`
   },
 }
 

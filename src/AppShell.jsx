@@ -39,6 +39,7 @@ import AutumnProgramPage from './pages/AutumnProgramPage'
 const Entrance = lazy(() => import('./pages/Entrance'))
 const WinterCampPage = lazy(() => import('./pages/winter/WinterCampPage'))
 const WinterModulePage = lazy(() => import('./pages/winter/WinterModulePage'))
+const WinterHomeworkPage = lazy(() => import('./pages/winter/WinterHomeworkPage'))
 const WinterMathPage = lazy(() => import('./pages/winter/WinterMathPage'))
 const WinterEnglishPage = lazy(() => import('./pages/winter/WinterEnglishPage'))
 const WinterMathTheoryPage = lazy(() => import('./pages/winter/WinterMathTheoryPage'))
@@ -203,6 +204,7 @@ export default function AppShell({ user, onLogout }) {
             <Route path="/autumn-camp/homework/:week/:chapterId/:taskIndex" element={<HomeworkTaskPage />} />
             <Route path="/autumn-camp/:week" element={<AutumnWeekPage user={user} />} />
             <Route path="/winter-camp" element={<Winter><WinterCampPage user={user} /></Winter>} />
+            <Route path="/winter-camp/homework" element={<Winter><WinterHomeworkPage user={user} /></Winter>} />
             <Route path="/winter-camp/m/:module" element={<Winter><WinterModulePage user={user} /></Winter>} />
             <Route path="/winter-camp/m/:module/:chapter" element={<Winter><WinterModulePage user={user} /></Winter>} />
             <Route path="/winter-camp/m/:module/:chapter/task" element={<Winter><WinterModulePage user={user} task /></Winter>} />
