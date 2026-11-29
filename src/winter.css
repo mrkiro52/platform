@@ -121,6 +121,7 @@
 
 /* ── Главная страница лагеря ───────────────────────────────────────────── */
 .wc-page, .page.active.wc-page { container: wc / inline-size; display: flex; flex-direction: column; gap: 24px; padding-bottom: 24px; }
+.wc-page:has(.wc-dot:hover, .wc-dot:focus-visible) { position: relative; z-index: 250; }
 .wc-muted { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); }
 .wc-muted a, .wc-stage-empty a { color: var(--w-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .wc-kicker { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -320,7 +321,7 @@
   border: 2.5px solid rgba(255,255,255,0.16);
   transition: transform .15s, background .15s, border-color .15s, box-shadow .15s, color .15s;
 }
-.wc-dot:hover, .wc-dot:focus-visible { transform: translateY(-2px); color: var(--text-primary); z-index: 5; }
+.wc-dot:hover, .wc-dot:focus-visible { transform: translateY(-2px); color: var(--text-primary); z-index: 300; }
 .wc-dot:focus-visible { outline: 2px solid var(--w); outline-offset: 3px; }
 /* Прочитанный конспект — яркая ледяная заливка (не прозрачная) */
 .wc-dot.is-read { background: rgba(91,200,245,0.28); color: #E8F8FF; }
@@ -338,7 +339,7 @@
   width: max-content; max-width: 240px; padding: 8px 11px; border-radius: 10px;
   background: #141419; border: 1px solid var(--w-line); box-shadow: 0 10px 24px rgba(0,0,0,0.55);
   display: flex; flex-direction: column; gap: 2px; text-align: left;
-  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20;
+  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 310;
 }
 .wc-dot-tip b { font-family: var(--font-inter); font-size: 12px; font-weight: 700; line-height: 1.35; color: var(--text-primary); }
 .wc-dot-tip span { font-family: var(--font-inter); font-size: 11px; font-weight: 600; color: var(--w-text); }
@@ -355,6 +356,7 @@
 .wc-donut-seg { transition: stroke-dasharray .6s ease; }
 .wc-donut-num { font: 800 20px var(--font-syne); fill: var(--text-primary); text-anchor: middle; }
 .wc-donut-sub { font: 600 9px var(--font-inter); fill: var(--text-tertiary); text-anchor: middle; }
+.wc-hw .wc-card-title { font-size: 11px; }
 .wc-card-title-link { color: inherit; text-decoration: none; transition: color .15s; }
 .wc-card-title-link:hover { color: var(--w-text); }
 .wc-legend { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }

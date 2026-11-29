@@ -363,15 +363,12 @@ function Calendar({ events, now }) {
 
   const idx = campMonths.findIndex(c => c.y === view.y && c.m === view.m)
   const cells = monthGrid(view.y, view.m)
-  const monthPrefix = `${view.y}-${String(view.m + 1).padStart(2, '0')}`
-  const monthEvents = events.filter(e => e.date.startsWith(monthPrefix))
-  const list = selected ? (byDay[selected] || []) : [...upcomingEvents(monthEvents, now), ...monthEvents.filter(e => !upcomingEvents([e], now).length)]
+  const list = selected ? (byDay[selected] || []) : []
   const week = iso => WINTER_WEEKS.find(w => iso >= w.start && iso <= w.end)
 
   return (
-    <section className="wc-card wc-cal" aria-labelledby="wc-cal-title">
+    <section className="wc-card wc-cal" aria-label="Календарь событий">
       <div className="wc-card-head">
-        <h2 id="wc-cal-title" className="wc-card-title">Календарь событий</h2>
         <div className="wc-tabs" role="tablist" aria-label="Месяц">
           {campMonths.map((c, i) => (
             <button key={c.label} type="button" role="tab" aria-selected={i === idx} className={i === idx ? 'is-active' : ''} onClick={() => { setView({ y: c.y, m: c.m }); setSelected(null) }}>
@@ -415,16 +412,21 @@ function Calendar({ events, now }) {
         </div>
 
         <div className="wc-cal-side">
-          <div className="wc-cal-side-head">
-            <span className="wc-cal-side-title">
-              {selected ? humanDate(selected, { weekday: true }) : `${MONTH_NAMES[view.m]}: ${monthEvents.length} ${plural(monthEvents.length, 'событие', 'события', 'событий')}`}
-            </span>
-          </div>
-          {selected && week(selected) && <p className="wc-cal-weeknote">Неделя {week(selected).n} · {week(selected).focus}</p>}
-          <div className="wc-cal-list">
-            {list.length === 0 && <p className="wc-muted">{selected ? 'В этот день событий нет — время для материалов и домашек.' : 'В этом месяце событий такого типа нет.'}</p>}
-            {list.map(e => <EventCard key={e.id} event={e} now={now} showDate={!selected} />)}
-          </div>
+          {selected ? (
+            <>
+              <div className="wc-cal-side-head">
+                <span className="wc-cal-side-title">{humanDate(selected, { weekday: true })}</span>
+              </div>
+              {week(selected) && <p className="wc-cal-weeknote">Неделя {week(selected).n} · {week(selected).focus}</p>}
+              <div className="wc-cal-list">
+                {list.length === 0
+                  ? <p className="wc-muted">В этот день событий нет — время для материалов и домашек.</p>
+                  : list.map(e => <EventCard key={e.id} event={e} now={now} />)}
+              </div>
+            </>
+          ) : (
+            <p className="wc-muted">Выбери дату в календаре, чтобы посмотреть события дня.</p>
+          )}
         </div>
       </div>
     </section>

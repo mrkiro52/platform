@@ -179,6 +179,7 @@ export const WINTER_MODULES = {
     lead: 'С нуля до уверенной базы: переменные, условия, циклы, структуры данных, функции, ООП, декораторы и асинхронность. В каждой главе — конспект, вопросы для самопроверки и задачи: код пишется и запускается прямо на платформе, а решение уходит на проверку.',
     chapters: WEEK1_CHAPTERS.map((ch, index) => weekChapter(ch, {
       title: index >= 2 && index < 19 ? `python: ${ch.title}` : ch.title,
+      optional: index >= 15 && index <= 18,
     }, { code: true })),
   },
   algo: {
