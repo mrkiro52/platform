@@ -427,10 +427,14 @@ const SalesCrmPage = {
     })
   },
 
-  // Вознаграждения: каждый видит своё, полную раскладку — только Ханиль
-  // prev — вознаграждения до закрытия сделки: изменившиеся числа плавно досчитываются до новых
+  // Вознаграждения: 5 карточек (Сумма продаж, Ханиль, Денис, Получено, Осталось получить) —
+  // только для Ханиля и Дениса. Эмилю и Саше не показываем.
   paintRewards(prev = null) {
     const r = SalesCrmPage.data.rewards
+    if (!r || r.view !== 'all') {
+      $('#crm-rewards').innerHTML = ''
+      return
+    }
     const card = (label, value, foot, accent = false, iconName = 'zap', key = '', actions = '') => {
       const from = prev && key ? (prev[key] || 0) : null
       const to = r[key] || 0
@@ -443,44 +447,29 @@ const SalesCrmPage = {
       </div>`
     }
     const deals = n => `${fmt(n)} ${plural(n, 'лид закрыт', 'лида закрыто', 'лидов закрыто')} в продажу`
-    let cards = []
-    if (r.view === 'all') {
-      const remaining = (Math.round(r.khanil * 100) - Math.round((r.received || 0) * 100)) / 100
-      cards = [
-        card('Сумма продаж', Sales.rub(r.total), deals(r.closedCount), false, 'trending-up', 'total'),
-        card('Налог', Sales.rub(r.tax), '4% от суммы закрытых продаж', false, 'percent', 'tax'),
-        card('Тебе', Sales.rub(r.khanil), '70% остатка после налога и комиссий, за вычетом реферальных', true, 'crown', 'khanil'),
-        card('Получено', Sales.rub(r.received), `Из ${Sales.rub(r.khanil)} начисленных тебе`, false, 'history', 'received', `
-          <div class="sales-receipt-actions">
-            <button type="button" class="btn-icon btn-sm" title="Добавить получение" aria-label="Добавить получение" onclick="SalesCrmPage.openReceipt()">${icon('plus', 15)}</button>
-            <button type="button" class="btn-icon btn-sm" title="История получений" aria-label="История получений" onclick="SalesCrmPage.openReceiptHistory()">${icon('history', 15)}</button>
-          </div>`),
-        card('Осталось получить', Sales.rub(remaining), 'Тебе за вычетом полученного', false, 'wallet'),
-        card('Денису', Sales.rub(r.denis), '30% остатка после налога и комиссий', false, 'user', 'denis'),
-        card('Саше', Sales.rub(r.sasha), '10% с лидов, которые закрыл Саша', false, 'user', 'sasha'),
-        card('Эмилю', Sales.rub(r.emil), '10% с лидов, которые закрыл Эмиль', false, 'user', 'emil'),
-        card('Рефералам', Sales.rub(r.referrals || 0), '10% с лидов, которых привели рефералы, — из твоей доли', false, 'users', 'referrals'),
-      ]
-    } else if (r.view === 'denis') {
-      cards = [
-        card('Твоё вознаграждение', Sales.rub(r.mine), '30% остатка после налога и комиссий', true, 'crown', 'mine'),
-        card('Сумма продаж', Sales.rub(r.total), deals(r.closedCount), false, 'trending-up', 'total'),
-        card('Налог', Sales.rub(r.tax), '4% от суммы закрытых продаж', false, 'percent', 'tax'),
-      ]
-    } else {
-      cards = [
-        card('Твоё вознаграждение', Sales.rub(r.mine), '10% от суммы лидов, которые закрыл ты', true, 'crown', 'mine'),
-      ]
-    }
-    $('#crm-rewards').innerHTML = `<div class="sales-kpis${cards.length === 1 ? ' is-single' : ''}">${cards.join('')}</div>`
+    const remaining = (Math.round(r.khanil * 100) - Math.round((r.received || 0) * 100)) / 100
+    const receiptActions = `
+      <div class="sales-receipt-actions">
+        ${r.canEditReceipts ? `<button type="button" class="btn-icon btn-sm" title="Добавить получение" aria-label="Добавить получение" onclick="SalesCrmPage.openReceipt()">${icon('plus', 15)}</button>` : ''}
+        <button type="button" class="btn-icon btn-sm" title="История получений" aria-label="История получений" onclick="SalesCrmPage.openReceiptHistory()">${icon('history', 15)}</button>
+      </div>`
+    const cards = [
+      card('Сумма продаж', Sales.rub(r.total), deals(r.closedCount), false, 'trending-up', 'total'),
+      card('Ханиль', Sales.rub(r.khanil), 'Сумма продаж × 0.96 × 0.7', true, 'crown', 'khanil'),
+      card('Денис', Sales.rub(r.denis), 'Сумма продаж × 0.96 × 0.3', false, 'user', 'denis'),
+      card('Получено', Sales.rub(r.received), `Из ${Sales.rub(r.khanil)} начисленных Ханилю`, false, 'history', 'received', receiptActions),
+      card('Осталось получить', Sales.rub(remaining), 'Ханилю за вычетом полученного', false, 'wallet', 'remaining'),
+    ]
+    $('#crm-rewards').innerHTML = `<div class="sales-kpis">${cards.join('')}</div>`
     document.querySelectorAll('#crm-rewards [data-to]').forEach(el => Sales.countUp(el, Number(el.dataset.from), Number(el.dataset.to)))
   },
 
   async openReceiptHistory() {
+    const canEdit = !!SalesCrmPage.data?.rewards?.canEditReceipts
     Modal.open(`
       ${modalHead('История получений')}
       <div id="receipt-history" aria-live="polite">Загрузка…</div>
-      <div class="modal-actions"><button class="btn btn-primary" onclick="SalesCrmPage.openReceipt(null, true)">${icon('plus')}Добавить получение</button></div>`, { size: 'lg' })
+      ${canEdit ? `<div class="modal-actions"><button class="btn btn-primary" onclick="SalesCrmPage.openReceipt(null, true)">${icon('plus')}Добавить получение</button></div>` : ''}`, { size: 'lg' })
     const panel = $('#receipt-history')
     try {
       const rows = await api('/api/sales/receipts')
@@ -488,15 +477,15 @@ const SalesCrmPage = {
       SalesCrmPage.receipts = rows
       panel.innerHTML = rows.length ? `
         <div class="table-wrap"><table>
-          <thead><tr><th>Дата внесения</th><th>Сумма</th><th>Комментарий</th><th>Действия</th></tr></thead>
+          <thead><tr><th>Дата внесения</th><th>Сумма</th><th>Комментарий</th>${canEdit ? '<th>Действия</th>' : ''}</tr></thead>
           <tbody>${rows.map(row => `<tr>
             <td>${esc(stampLabel(row.receivedAt))}</td>
             <td class="nowrap">${Sales.rub(row.amountCents / 100)}</td>
             <td class="sales-receipt-comment">${row.comment ? esc(row.comment) : '—'}</td>
-            <td><div class="sales-receipt-actions">
+            ${canEdit ? `<td><div class="sales-receipt-actions">
               <button class="btn-icon btn-sm" aria-label="Изменить" title="Изменить" onclick="SalesCrmPage.openReceipt(${row.id}, true)">${icon('pencil', 15)}</button>
               <button class="btn-icon btn-sm is-danger" aria-label="Удалить" title="Удалить" onclick="SalesCrmPage.removeReceipt(${row.id})">${icon('trash-2', 15)}</button>
-            </div></td>
+            </div></td>` : ''}
           </tr>`).join('')}</tbody>
         </table></div>` : '<p class="muted">Получений пока нет.</p>'
     } catch (e) {

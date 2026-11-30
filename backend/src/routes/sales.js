@@ -152,28 +152,24 @@ function referralsFor(leads) {
 
 // Храним расчёт в копейках, чтобы налог и выплаты сходились до копейки.
 function rewardsFor(person, leads) {
+  if (!['khanil', 'denis'].includes(person)) return { view: 'none' }
   const closed = leads.filter(isClosed)
   const total = closed.reduce((sum, lead) => sum + lead.amount, 0)
-  const tax = closed.reduce((sum, lead) => sum + lead.amount * 4, 0)
-  const sellerReward = key => closed.reduce((sum, lead) =>
-    sum + (lead.closed_by === key ? lead.amount * (SELLER_SHARE * 100) : 0), 0)
-  const sellers = Object.fromEntries(SELLERS.map(key => [key, sellerReward(key)]))
-  const remaining = total * 100 - tax - sellers.sasha - sellers.emil
-  const denis = Math.round(remaining * DENIS_SHARE)
-  // Реферальные по прежним правилам оплачиваются из доли Ханиля.
-  const referrals = leads.reduce((sum, lead) => sum + referralDue(lead), 0)
-  const khanil = (remaining - denis - referrals * 100) / 100
+  const khanil = Math.round(total * 0.96 * 0.7 * 100) / 100
+  const denis = Math.round(total * 0.96 * 0.3 * 100) / 100
+  const received = receivedTotal()
+  const remaining = Math.round((khanil - received) * 100) / 100
 
-  if (person === 'khanil') {
-    return {
-      view: 'all', total, tax: tax / 100, closedCount: closed.length,
-      denis: denis / 100, sasha: sellers.sasha / 100, emil: sellers.emil / 100, referrals, khanil, received: receivedTotal(),
-    }
+  return {
+    view: 'all',
+    canEditReceipts: person === 'khanil',
+    total,
+    closedCount: closed.length,
+    khanil,
+    denis,
+    received,
+    remaining,
   }
-  if (person === 'denis') {
-    return { view: 'denis', total, tax: tax / 100, closedCount: closed.length, mine: denis / 100 }
-  }
-  return { view: 'seller', mine: sellers[person] / 100 }
 }
 
 function receivedTotal() {
@@ -193,7 +189,10 @@ function validateReceipt(req, res, next) {
   next()
 }
 
-router.get('/receipts', requireAdmin, (req, res) => {
+router.get('/receipts', requireSales, (req, res) => {
+  if (!['khanil', 'denis'].includes(req.person)) {
+    return res.status(403).json({ message: 'Недостаточно прав' })
+  }
   res.json(db.prepare(`SELECT id, amount_cents AS amountCents, received_at AS receivedAt, comment
     FROM sales_receipts ORDER BY received_at DESC, id DESC`).all())
 })
