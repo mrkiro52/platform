@@ -191,7 +191,7 @@ function ModuleCards({ mod, entries, homework, visited }) {
   )
 }
 
-function Program({ program, route, active, onSelect, homework, visited, direction }) {
+function Program({ program, route, active, onSelect, homework, visited, direction, todayIso }) {
   return (
     <section className="wc-section" aria-labelledby="wc-program-title">
       <div className="wc-section-head">
@@ -205,12 +205,15 @@ function Program({ program, route, active, onSelect, homework, visited, directio
       </div>
       <nav className="wc-plan wc-month-picker" aria-label="Месяцы программы">
         {program.map(({ month }) => {
-          const { key, label, theme } = WINTER_MONTHS.find(item => item.n === month)
+          const { key, label, theme, start } = WINTER_MONTHS.find(item => item.n === month)
+          const locked = month > 1 && todayIso < start
           return (
-            <button key={key} type="button" className="wc-plan-month" aria-pressed={month === active.month}
-              aria-controls="wc-month-content" onClick={() => onSelect(month)}>
+            <button key={key} type="button" className={`wc-plan-month${locked ? ' is-locked' : ''}`}
+              aria-pressed={month === active.month} disabled={locked}
+              title={locked ? `Откроется ${humanDate(start)}` : undefined}
+              aria-controls="wc-month-content" onClick={() => !locked && onSelect(month)}>
               <span className="wc-plan-title">{label}</span>
-              <span className="wc-month-theme">{theme}</span>
+              <span className="wc-month-theme">{locked ? `с ${humanDate(start)}` : theme}</span>
             </button>
           )
         })}
@@ -370,11 +373,24 @@ function Calendar({ events, now }) {
     <section className="wc-card wc-cal" aria-label="Календарь событий">
       <div className="wc-card-head">
         <div className="wc-tabs" role="tablist" aria-label="Месяц">
-          {campMonths.map((c, i) => (
-            <button key={c.label} type="button" role="tab" aria-selected={i === idx} className={i === idx ? 'is-active' : ''} onClick={() => { setView({ y: c.y, m: c.m }); setSelected(null) }}>
-              {c.label}
-            </button>
-          ))}
+          {campMonths.map((c, i) => {
+            const monthStart = `${c.y}-${String(c.m + 1).padStart(2, '0')}-01`
+            const locked = (c.y === 2027 && (c.m === 0 || c.m === 1)) && todayIso < monthStart
+            return (
+              <button
+                key={c.label}
+                type="button"
+                role="tab"
+                disabled={locked}
+                aria-selected={i === idx}
+                title={locked ? `Откроется ${humanDate(monthStart)}` : undefined}
+                className={`${i === idx ? 'is-active' : ''}${locked ? ' is-locked' : ''}`.trim()}
+                onClick={() => { if (!locked) { setView({ y: c.y, m: c.m }); setSelected(null) } }}
+              >
+                {c.label}
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -500,14 +516,14 @@ export default function WinterCampPage({ user }) {
     <section className="page active wc-page">
       <TopBar direction={direction} />
       <div className="wc-learning-layout">
-        <Program program={program} route={route} active={active} onSelect={setSelected} homework={homework} visited={visited} direction={direction} />
+        <Program program={program} route={route} active={active} onSelect={setSelected} homework={homework} visited={visited} direction={direction} todayIso={today} />
         <aside className="wc-learning-aside" aria-label="Дополнения к программе">
           <section className="wc-card">
             <h2 className="wc-card-title">Дополнительные курсы</h2>
             <p className="wc-muted">Можно проходить параллельно.</p>
             <nav className="wc-aside-links" aria-label="Дополнительные курсы">
               <Link className="wc-link" to="/winter-camp/math">Математика</Link>
-              <Link className="wc-link" to="/winter-camp/english">Английский</Link>
+              <span className="wc-link is-locked" aria-disabled="true" title="Раздел откроется позже">Английский</span>
             </nav>
           </section>
           {panelOrder.map((id, index) => (

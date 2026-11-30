@@ -391,8 +391,9 @@
   cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--text-secondary);
   background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-pill); padding: 5px 12px; transition: border-color .15s, color .15s;
 }
-.wc-tabs button:hover { border-color: var(--w-line); color: var(--text-primary); }
+.wc-tabs button:hover:not(:disabled) { border-color: var(--w-line); color: var(--text-primary); }
 .wc-tabs button.is-active { background: var(--w-dim); border-color: var(--w); color: var(--w-text); }
+.wc-tabs button.is-locked, .wc-tabs button:disabled { opacity: .42; cursor: not-allowed; color: var(--text-tertiary); border-color: var(--border-color); background: rgba(255,255,255,0.02); }
 .wc-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .wc-filters button {
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-secondary);
@@ -615,11 +616,21 @@ a.wmath-link:hover { border-color: var(--w); }
 }
 .wc-learning-aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .wc-aside-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
-.wc-aside-links a {
+.wc-aside-links a, .wc-aside-links .wc-link {
   border: 1px solid var(--w-line); border-radius: 8px; padding: 8px 4px; text-align: center;
   background: var(--w-dim); transition: background .15s, color .15s;
 }
 .wc-aside-links a:hover { background: var(--w); color: var(--w-ink); }
+.wc-aside-links .is-locked {
+  opacity: .42; cursor: not-allowed; color: var(--text-tertiary);
+  border-color: var(--border-color); background: rgba(255,255,255,0.02);
+}
+.wc-track.is-locked, .wc-track:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.wc-month-picker .wc-plan-month.is-locked, .wc-month-picker .wc-plan-month:disabled {
+  opacity: .42; cursor: not-allowed; color: var(--text-tertiary);
+  border-color: var(--border-color); background: rgba(255,255,255,0.02);
+}
+.wc-month-picker .wc-plan-month.is-locked:hover { border-color: var(--border-color); }
 .wc-aside-panel { border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); scroll-margin-top: 80px; }
 .wc-panel-item { position: relative; }
 .wc-aside-panel > summary {

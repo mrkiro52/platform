@@ -39,7 +39,6 @@ const SECTIONS = [
   ['/u/', 'Профиль участника'],
   ['/messages', 'Сообщения'],
   ['/dating', 'Знакомства'],
-  ['/courses', 'Мини-курсы'],
   ['/notifications', 'Уведомления'],
   ['/likebezy', 'Полные ликбезы'],
   ['/antireels', 'AntiReels'],

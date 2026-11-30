@@ -1,8 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { Avatar, AutoTextarea, Btn, timeAgo, formatDate } from '../components/social'
+import { Avatar, AutoTextarea, timeAgo, formatDate } from '../components/social'
 import { SkeletonMessageRow } from '../components/Skeleton'
+import '../social.css'
+
+function SendIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  )
+}
 
 function NicknameSearch() {
   const navigate = useNavigate()
@@ -16,9 +26,13 @@ function NicknameSearch() {
     setSearching(true)
     setNotFound(false)
     try {
-      const user = await api.findByNickname(trimmed)
-      if (user) navigate(`/messages/${user.id}`)
-      else setNotFound(true)
+      const found = await api.findByNickname(trimmed)
+      if (found) {
+        setNickname('')
+        navigate(`/messages/${found.id}`)
+      } else {
+        setNotFound(true)
+      }
     } catch {
       setNotFound(true)
     } finally {
@@ -27,120 +41,33 @@ function NicknameSearch() {
   }
 
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: 'flex', gap: 10 }}>
+    <div>
+      <div className="msg-search-row">
         <input
+          className="msg-search-input"
           value={nickname}
           onChange={e => { setNickname(e.target.value); setNotFound(false) }}
           onKeyDown={e => { if (e.key === 'Enter') search() }}
-          placeholder="Никнейм пользователя..."
-          style={{
-            flex: 1, padding: '11px 14px', fontSize: 13.5,
-            border: '1px solid var(--border-color)', borderRadius: 12,
-            background: 'var(--bg-tertiary)', color: 'var(--text-primary)',
-            fontFamily: 'var(--font-inter)', outline: 'none',
-          }}
+          placeholder="Найти по никнейму..."
+          autoComplete="off"
         />
-        <Btn onClick={search} disabled={!nickname.trim() || searching}>
-          {searching ? 'Ищем...' : 'Искать'}
-        </Btn>
+        <button
+          type="button"
+          className="msg-search-btn"
+          onClick={search}
+          disabled={!nickname.trim() || searching}
+        >
+          {searching ? '···' : 'Найти'}
+        </button>
       </div>
       {notFound && (
-        <div style={{ color: 'var(--text-tertiary)', fontSize: 12.5, marginTop: 8 }}>
-          Пользователь с таким никнеймом не найден.
-        </div>
+        <div className="msg-search-err">Пользователь с таким никнеймом не найден</div>
       )}
     </div>
   )
 }
 
-function ConversationList({ onUnreadChange }) {
-  const navigate = useNavigate()
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const firstLoad = useRef(true)
-
-  useEffect(() => {
-    const startTime = Date.now()
-    const load = () => api.conversations()
-      .then(data => {
-        setItems(data)
-        onUnreadChange?.()
-        if (firstLoad.current) {
-          firstLoad.current = false
-          const elapsed = Date.now() - startTime
-          setTimeout(() => setLoading(false), Math.max(0, 1000 - elapsed))
-        }
-      })
-      .catch(() => setLoading(false))
-    load()
-    const t = setInterval(load, 15000)
-    return () => clearInterval(t)
-  }, [onUnreadChange])
-
-  return (
-    <section className="page active">
-      <div className="page-header">
-        <h1 className="page-title">Сообщения</h1>
-        <p className="page-subtitle">Личная переписка с участниками лагеря</p>
-      </div>
-
-      <NicknameSearch />
-
-      {loading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[1, 2, 3, 4].map(i => <SkeletonMessageRow key={i} />)}
-        </div>
-      ) : items.length === 0 ? (
-        <p style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>
-          Переписок пока нет. Найди собеседника по никнейму выше.
-        </p>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {items.map(c => (
-            <div
-              key={c.partner.id}
-              onClick={() => navigate(`/messages/${c.partner.id}`)}
-              style={{
-                display: 'flex', gap: 12, alignItems: 'center', padding: 14, cursor: 'pointer',
-                border: '1px solid var(--border-color)', borderRadius: 12,
-                background: c.unread > 0 ? 'rgba(255,214,10,0.06)' : 'var(--bg-secondary)',
-              }}
-            >
-              <Avatar name={c.partner.name} avatarUrl={c.partner.avatarUrl} size={44} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>
-                    {c.partner.name}
-                  </span>
-                  <span style={{ fontSize: 11, color: 'var(--text-tertiary)', marginLeft: 'auto', flexShrink: 0 }}>
-                    {timeAgo(c.lastMessage.createdAt)}
-                  </span>
-                </div>
-                <div style={{
-                  fontSize: 12.5, color: c.unread > 0 ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2,
-                }}>
-                  {c.lastMessage.isMine ? 'Вы: ' : ''}{c.lastMessage.text}
-                </div>
-              </div>
-              {c.unread > 0 && (
-                <span style={{
-                  background: 'var(--accent-lime)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700,
-                  padding: '2px 8px', borderRadius: 12, flexShrink: 0,
-                }}>
-                  {c.unread}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
-
-function Thread({ userId, user, onUnreadChange }) {
+function Thread({ userId, onUnreadChange, onMessageSent }) {
   const navigate = useNavigate()
   const [partner, setPartner] = useState(null)
   const [messages, setMessages] = useState([])
@@ -158,19 +85,23 @@ function Thread({ userId, user, onUnreadChange }) {
         if (initial) setLoading(false)
         onUnreadChange?.()
       })
-      .catch(() => { setError('Не удалось загрузить переписку'); setLoading(false) })
+      .catch(() => {
+        setError('Не удалось загрузить переписку')
+        setLoading(false)
+      })
   }, [userId, onUnreadChange])
 
   useEffect(() => {
     setLoading(true)
+    setError('')
     load(true)
-    const t = setInterval(load, 10000)
+    const t = setInterval(() => load(false), 10000)
     return () => clearInterval(t)
   }, [load])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [messages.length])
+  }, [messages.length, userId])
 
   const send = async () => {
     const trimmed = text.trim()
@@ -181,6 +112,7 @@ function Thread({ userId, user, onUnreadChange }) {
       const msg = await api.sendMessage(userId, trimmed)
       setMessages(prev => [...prev, msg])
       setText('')
+      onMessageSent?.()
     } catch (e) {
       setError(e.message || 'Не удалось отправить сообщение')
     } finally {
@@ -188,100 +120,170 @@ function Thread({ userId, user, onUnreadChange }) {
     }
   }
 
-  if (loading) {
-    return <section className="page active"><p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Загрузка...</p></section>
-  }
-
   return (
-    <section className="page active">
-      {/* Шапка переписки */}
-      <div style={{
-        display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16, paddingBottom: 14,
-        borderBottom: '1px solid var(--border-color)',
-      }}>
-        <button
-          onClick={() => navigate('/messages')}
-          style={{
-            border: '1px solid var(--border-color)', borderRadius: 12, background: 'transparent',
-            color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600, padding: '6px 12px',
-            cursor: 'pointer', outline: 'none', flexShrink: 0,
-          }}
-        >
-          Назад
+    <div className="msg-main">
+      <div className="msg-chat-head">
+        <button type="button" className="msg-back-btn" onClick={() => navigate('/messages')}>
+          ← Диалоги
         </button>
-        {partner && (
+        {partner ? (
           <>
-            <Avatar name={partner.name} avatarUrl={partner.avatarUrl} size={40}
+            <Avatar name={partner.name} avatarUrl={partner.avatarUrl} size={38}
               userId={partner.id} clickable />
-            <div style={{ minWidth: 0 }}>
-              <div
-                onClick={() => navigate(`/u/${partner.id}`)}
-                style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)', cursor: 'pointer' }}
-              >
+            <div className="msg-chat-partner">
+              <div className="msg-chat-name" onClick={() => navigate(`/u/${partner.id}`)}>
                 {partner.name}
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>
-                Участник лагеря
-              </div>
+              <div className="msg-chat-sub">Участник лагеря</div>
             </div>
+            <button
+              type="button"
+              className="msg-profile-btn"
+              onClick={() => navigate(`/u/${partner.id}`)}
+            >
+              Профиль
+            </button>
           </>
+        ) : (
+          <div className="msg-chat-partner">
+            <div className="msg-chat-sub">{loading ? 'Загрузка...' : 'Диалог'}</div>
+          </div>
         )}
       </div>
 
-      {/* Сообщения */}
-      <div style={{
-        display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16,
-        maxHeight: '55vh', overflowY: 'auto', paddingRight: 4,
-      }}>
-        {messages.length === 0 ? (
-          <p style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>
-            Сообщений пока нет — напиши первым.
-          </p>
-        ) : messages.map(m => (
-          <div key={m.id} style={{
-            alignSelf: m.isMine ? 'flex-end' : 'flex-start',
-            maxWidth: '72%',
-            border: '1px solid var(--border-color)', borderRadius: 12,
-            background: m.isMine ? 'rgba(255,214,10,0.10)' : 'var(--bg-secondary)',
-            padding: '9px 12px',
-          }}>
-            <div style={{
-              fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.5,
-              whiteSpace: 'pre-wrap', overflowWrap: 'break-word', wordBreak: 'break-word',
-            }}>
-              {m.text}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--text-tertiary)', marginTop: 4, textAlign: 'right' }}>
-              {formatDate(m.createdAt).split(', ')[1] || timeAgo(m.createdAt)}
-            </div>
+      <div className="msg-stream">
+        {loading ? (
+          <div className="msg-placeholder">
+            <span>Загрузка сообщений...</span>
           </div>
-        ))}
+        ) : messages.length === 0 ? (
+          <div className="msg-placeholder">
+            <b>Начните диалог</b>
+            <span>Сообщений пока нет — напишите первым</span>
+          </div>
+        ) : (
+          messages.map(m => (
+            <div key={m.id} className={`msg-bubble${m.isMine ? ' is-mine' : ''}`}>
+              <div className="msg-bubble-text">{m.text}</div>
+              <div className="msg-bubble-time">
+                {formatDate(m.createdAt).split(', ')[1] || timeAgo(m.createdAt)}
+              </div>
+            </div>
+          ))
+        )}
         <div ref={bottomRef} />
       </div>
 
-      {/* Ввод */}
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        <AutoTextarea
-          value={text}
-          onChange={setText}
-          onEnter={send}
-          placeholder="Написать сообщение... (Enter — отправить)"
-          minHeight={44}
-          style={{ flex: 1, padding: '10px 12px', fontSize: 14 }}
-        />
-        <Btn onClick={send} disabled={!text.trim() || sending}
-          style={{ height: 44, padding: '0 22px', flexShrink: 0 }}>
-          {sending ? '...' : 'Отправить'}
-        </Btn>
+      <div className="msg-composer">
+        <div className="msg-composer-row">
+          <AutoTextarea
+            className="msg-composer-input"
+            value={text}
+            onChange={setText}
+            onEnter={send}
+            placeholder="Написать сообщение... (Enter — отправить)"
+            minHeight={42}
+          />
+          <button
+            type="button"
+            className="msg-send-btn"
+            onClick={send}
+            disabled={!text.trim() || sending}
+          >
+            <SendIcon />
+            <span>{sending ? '···' : 'Отправить'}</span>
+          </button>
+        </div>
+        {error && <div className="msg-composer-err">{error}</div>}
       </div>
-      {error && <div style={{ color: 'var(--danger)', fontSize: 12, marginTop: 8 }}>{error}</div>}
-    </section>
+    </div>
   )
 }
 
-export default function MessagesPage({ user, onUnreadChange }) {
+export default function MessagesPage({ onUnreadChange }) {
   const { userId } = useParams()
-  return userId
-    ? <Thread key={userId} userId={userId} user={user} onUnreadChange={onUnreadChange} />
-    : <ConversationList onUnreadChange={onUnreadChange} />
+  const navigate = useNavigate()
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const loadConversations = useCallback(() => {
+    api.conversations()
+      .then(data => {
+        setItems(data)
+        setLoading(false)
+        onUnreadChange?.()
+      })
+      .catch(() => setLoading(false))
+  }, [onUnreadChange])
+
+  useEffect(() => {
+    loadConversations()
+    const t = setInterval(loadConversations, 15000)
+    return () => clearInterval(t)
+  }, [loadConversations])
+
+  return (
+    <section className="page active msg-page">
+      <div className={`msg-shell${userId ? ' has-thread' : ''}`}>
+        <aside className="msg-side">
+          <div className="msg-side-head">
+            <h1 className="msg-side-title">Сообщения</h1>
+            <NicknameSearch />
+          </div>
+
+          <div className="msg-list">
+            {loading ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 4 }}>
+                {[1, 2, 3, 4].map(i => <SkeletonMessageRow key={i} />)}
+              </div>
+            ) : items.length === 0 ? (
+              <div className="msg-list-empty">
+                Переписок пока нет. Введите точный никнейм собеседника выше, чтобы начать чат.
+              </div>
+            ) : (
+              items.map(c => {
+                const active = String(c.partner.id) === String(userId)
+                return (
+                  <button
+                    key={c.partner.id}
+                    type="button"
+                    onClick={() => navigate(`/messages/${c.partner.id}`)}
+                    className={`msg-item${active ? ' is-active' : ''}${c.unread > 0 ? ' is-unread' : ''}`}
+                  >
+                    <Avatar name={c.partner.name} avatarUrl={c.partner.avatarUrl} size={42} />
+                    <div className="msg-item-body">
+                      <div className="msg-item-top">
+                        <span className="msg-item-name">{c.partner.name}</span>
+                        <span className="msg-item-time">{timeAgo(c.lastMessage.createdAt)}</span>
+                      </div>
+                      <div className="msg-item-preview">
+                        {c.lastMessage.isMine ? 'Вы: ' : ''}{c.lastMessage.text}
+                      </div>
+                    </div>
+                    {c.unread > 0 && <span className="msg-unread-badge">{c.unread}</span>}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </aside>
+
+        {userId ? (
+          <Thread
+            key={userId}
+            userId={userId}
+            onUnreadChange={onUnreadChange}
+            onMessageSent={loadConversations}
+          />
+        ) : (
+          <div className="msg-main">
+            <div className="msg-placeholder">
+              <b>Выберите диалог</b>
+              <span>Откройте переписку из списка слева или найдите участника по никнейму</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
 }

@@ -187,15 +187,14 @@ export default function PythonTraining({ user, onBack }) {
 
           <div className="sqlt-task python-navigation">
             <h2 className="sqlt-schema-title">Темы и задачи</h2>
-            <Disclosure label={topic.title} meta={topic.level}>
-              {close => levels.map(level => (
+            <div className="python-topics-open">
+              {levels.map(level => (
                 <div className="python-topic-group" key={level}>
                   <div className="sqlt-head-progress-label">{level}</div>
                   {topics.map((item, i) => item.level === level && (
                     <button key={item.title} type="button" className={`sqlt-cat${i === topicIndex ? ' is-on' : ''}`}
                       aria-pressed={i === topicIndex} onClick={() => {
                         if (i !== topicIndex) selectTopic(i)
-                        close()
                       }}>
                       <span className="sqlt-cat-title">{item.title}</span>
                       <span className="sqlt-cat-count">{solvedTopics[i]}/{item.tasks.length}</span>
@@ -203,7 +202,7 @@ export default function PythonTraining({ user, onBack }) {
                   ))}
                 </div>
               ))}
-            </Disclosure>
+            </div>
 
             <span className="sqlt-score">Решено в теме {solvedTopics[topicIndex]} из {topic.tasks.length}</span>
             <div className="sqlt-dots" role="group" aria-label="Задачи темы">

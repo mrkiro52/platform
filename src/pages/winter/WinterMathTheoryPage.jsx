@@ -4,7 +4,7 @@ import '../../winter.css'
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { theoryOf } from '../../data/math'
-import { MATH_SESSIONS } from '../../data/mathCourse'
+import { WINTER_MATH, humanDate, isoOf } from '../../data/winter/schedule'
 import MathBlocks, { MathText } from '../../components/MathContent'
 import { MathCases } from '../../components/MathExpr'
 import { track } from '../../lib/analytics'
@@ -48,18 +48,22 @@ export default function WinterMathTheoryPage() {
   const navigate = useNavigate()
   const dayNum = Number(String(day).replace('day', ''))
   const theory = theoryOf(dayNum)
-  const session = MATH_SESSIONS[dayNum - 1]
+  const session = WINTER_MATH.find(s => s.day === dayNum)
+  const today = isoOf(new Date())
+  const locked = session && today < session.date
 
-  if (!theory) {
+  if (locked || !theory) {
     return (
       <section className="page active wmath-doc is-winter">
         <button className="math-back" onClick={() => navigate('/winter-camp/math')}>
           ← Математика · Winter Camp
         </button>
-        <div className="page-header"><h1 className="page-title">Конспект пока не готов</h1></div>
+        <div className="page-header"><h1 className="page-title">{locked ? 'Конспект ещё закрыт' : 'Конспект пока не готов'}</h1></div>
         <div className="widget">
           <p className="math-p">
-            Материал этого занятия появится здесь после созвона{session ? ` (${session.topic})` : ''}.
+            {locked
+              ? `Конспект занятия ${session.day} («${session.topic}») откроется ${humanDate(session.date)}.`
+              : `Материал этого занятия появится здесь после созвона${session ? ` (${session.topic})` : ''}.`}
           </p>
         </div>
       </section>

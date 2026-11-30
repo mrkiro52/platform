@@ -18,7 +18,7 @@ export default function WinterTracks({ active, direction = null }) {
       key: 'math', url: '/winter-camp/math', title: 'Математика',
       text: nextMath ? `занятие ${nextMath.day} · ${shortDate(nextMath.date)}` : 'курс завершён · конспекты открыты',
     },
-    { key: 'english', url: '/winter-camp/english', title: 'Английский', text: 'конспект-лонгрид · в своём темпе' },
+    { key: 'english', url: '/winter-camp/english', title: 'Английский', text: 'раздел скоро откроется', locked: true },
   ]
   return (
     <nav className="wc-tracks" aria-label="Треки лагеря">
@@ -26,19 +26,20 @@ export default function WinterTracks({ active, direction = null }) {
         <button
           key={it.key}
           type="button"
-          className={`wc-track is-${it.key}${active === it.key ? ' is-active' : ''}`}
+          disabled={it.locked}
+          className={`wc-track is-${it.key}${active === it.key ? ' is-active' : ''}${it.locked ? ' is-locked' : ''}`}
           aria-current={active === it.key ? 'page' : undefined}
-          onClick={() => active !== it.key && navigate(it.url)}
+          onClick={() => !it.locked && active !== it.key && navigate(it.url)}
         >
           <span className="wc-track-dot" aria-hidden="true" />
           <span className="wc-track-body">
             <span className="wc-track-title">
               {it.title}
-              {it.key !== 'main' && <span className="wc-track-kicker">дополнительный курс</span>}
+              {it.key !== 'main' && <span className="wc-track-kicker">{it.locked ? 'скоро' : 'дополнительный курс'}</span>}
             </span>
             <span className="wc-track-text">{it.text}</span>
           </span>
-          {active !== it.key && <span className="wc-track-go" aria-hidden="true">→</span>}
+          {!it.locked && active !== it.key && <span className="wc-track-go" aria-hidden="true">→</span>}
         </button>
       ))}
     </nav>

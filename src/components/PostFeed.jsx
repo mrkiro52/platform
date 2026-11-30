@@ -1,10 +1,11 @@
 import { useState, useRef } from 'react'
 import { api } from '../api'
-import { Avatar, AutoTextarea, UserName, Btn, formatDate, compressImage } from './social'
+import { Avatar, AutoTextarea, UserName, formatDate, compressImage } from './social'
+import '../social.css'
 
 function PaperclipIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21.44 11.05l-9.19 9.19a5 5 0 0 1-7.07-7.07l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95l-9.2 9.19a1.5 1.5 0 0 1-2.12-2.12l8.49-8.48" />
     </svg>
   )
@@ -12,7 +13,7 @@ function PaperclipIcon() {
 
 function PaperPlaneIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="22" y1="2" x2="11" y2="13" />
       <polygon points="22 2 15 22 11 13 2 9 22 2" />
     </svg>
@@ -21,7 +22,7 @@ function PaperPlaneIcon() {
 
 function TrashIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="3 6 5 6 21 6" />
       <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
       <path d="M10 11v6" /><path d="M14 11v6" />
@@ -63,25 +64,25 @@ function CommentComposer({ user, avatarUrl, onSubmit }) {
   }
 
   return (
-    <div className="composer-row" style={{ marginTop: 12 }}>
-      <div className="composer-avatar">
-        <Avatar name={user?.name} avatarUrl={avatarUrl} size={36} />
-      </div>
+    <div className="wall-cmt-form">
+      <Avatar name={user?.name} avatarUrl={avatarUrl} size={32} />
       <AutoTextarea
-        className="composer-input"
+        className="wall-cmt-input"
         value={text}
         onChange={setText}
         onEnter={submit}
-        placeholder="Написать комментарий..."
+        placeholder="Написать комментарий... (Enter — отправить)"
         minHeight={36}
-        style={{ padding: '8px 10px', fontSize: 13 }}
       />
-      <Btn onClick={submit} disabled={!text.trim() || sending}
-        className="composer-submit"
-        style={{ height: 36, padding: '0 16px', fontSize: 12.5, flexShrink: 0 }}>
-        <span className="composer-submit-label">Комментировать</span>
-        <span className="composer-submit-icon"><PaperPlaneIcon /></span>
-      </Btn>
+      <button
+        type="button"
+        className="wall-cmt-send"
+        onClick={submit}
+        disabled={!text.trim() || sending}
+      >
+        <PaperPlaneIcon />
+        <span>Отправить</span>
+      </button>
     </div>
   )
 }
@@ -96,112 +97,90 @@ export function PostCard({ post, user, avatarUrl, onReact, onComment, onDelete, 
   const isAuthor = post.author.id === user?.id
 
   return (
-    <div className="post-card">
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
-        <Avatar name={post.author.name} avatarUrl={post.author.avatarUrl} size={36}
+    <article className="wall-post">
+      <div className="wall-post-head">
+        <Avatar name={post.author.name} avatarUrl={post.author.avatarUrl} size={40}
           userId={post.author.id} clickable />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <UserName id={post.author.id} name={post.author.name} />
+        <div className="wall-post-author">
+          <div className="wall-post-author-row">
+            <UserName id={post.author.id} name={post.author.name} size={14.5} />
             {post.author.rank !== undefined && (
-              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-lime)', background: 'rgba(255,214,10,0.1)', padding: '2px 8px', borderRadius: 3 }}>
-                Ранг {post.author.rank}
-              </span>
+              <span className="wall-post-rank">Ранг {post.author.rank}</span>
             )}
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>{formatDate(post.createdAt)}</div>
+          <div className="wall-post-date">{formatDate(post.createdAt)}</div>
         </div>
         {isAuthor && onDelete && (
-          <button className="icon-btn" onClick={() => onDelete(post.id)} title="Удалить пост">
+          <button type="button" className="wall-post-del" onClick={() => onDelete(post.id)} title="Удалить пост">
             <TrashIcon />
           </button>
         )}
       </div>
 
-      {post.imageUrl ? (
-        <div className="post-media">
-          {post.text && (
-            <p className="post-media-text" style={{
-              margin: 0, fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.6,
-              whiteSpace: 'pre-wrap', overflowWrap: 'break-word', wordBreak: 'break-word',
-            }}>
-              {post.text}
-            </p>
-          )}
-          <div className="post-media-image">
-            <img src={post.imageUrl} alt="" />
-          </div>
+      {post.text && <p className="wall-post-text">{post.text}</p>}
+
+      {post.imageUrl && (
+        <div className="wall-post-img">
+          <img src={post.imageUrl} alt="" loading="lazy" />
         </div>
-      ) : post.text && (
-        <p style={{
-          margin: '0 0 12px', fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.6,
-          whiteSpace: 'pre-wrap', overflowWrap: 'break-word', wordBreak: 'break-word',
-        }}>
-          {post.text}
-        </p>
       )}
 
-      {/* Реакции */}
-      <div className="reaction-row">
-        {REACTIONS.map(r => {
-          const count = post.reactions?.[r.type] || 0
-          const active = post.myReaction === r.type
-          return (
-            <button
-              key={r.type}
-              onClick={() => onReact(post.id, r.type)}
-              className={`reaction-pill${active ? ' active' : ''}`}
-            >
-              <span>{r.emoji}</span>
-              <span>{count}</span>
-            </button>
-          )
-        })}
-      </div>
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 12,
-        fontSize: 12.5, marginBottom: 12,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-tertiary)' }}>
-          <ChatIcon />
-          <span>{comments.length === 0 ? 'Нет комментариев' : `Комментариев: ${comments.length}`}</span>
+      <div className="wall-post-bar">
+        <div className="wall-reactions">
+          {REACTIONS.map(r => {
+            const count = post.reactions?.[r.type] || 0
+            const active = post.myReaction === r.type
+            return (
+              <button
+                key={r.type}
+                type="button"
+                onClick={() => onReact(post.id, r.type)}
+                className={`wall-react${active ? ' is-active' : ''}`}
+              >
+                <span>{r.emoji}</span>
+                {count > 0 && <span>{count}</span>}
+              </button>
+            )
+          })}
         </div>
+
         <button
-          onClick={() => setShowComposer(!showComposer)}
-          style={{
-            background: 'transparent', border: 'none', color: 'var(--accent-lime)',
-            fontSize: 12.5, fontWeight: 700, cursor: 'pointer', padding: 0,
-          }}
+          type="button"
+          onClick={() => setShowComposer(v => !v)}
+          className={`wall-cmt-toggle${showComposer ? ' is-open' : ''}`}
         >
-          Комментировать
+          <ChatIcon />
+          <span>{comments.length > 0 ? `Комментарии · ${comments.length}` : 'Комментировать'}</span>
         </button>
       </div>
 
-      {shown.length > 0 && (
-        <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {(shown.length > 0 || showComposer) && (
+        <div className="wall-comments">
           {hasMore && (
-            <button className="btn-ghost" style={{ alignSelf: 'flex-start', fontSize: 12 }}
-              onClick={() => setVisibleCount(c => c + 3)}>
-              Показать следующие
+            <button
+              type="button"
+              className="wall-cmt-more"
+              onClick={() => setVisibleCount(c => c + 5)}
+            >
+              Показать предыдущие ({comments.length - visibleCount})
             </button>
           )}
           {shown.map(c => {
             const canDelete = c.author.id === user?.id || isAuthor
             return (
-              <div key={c.id} style={{ display: 'flex', gap: 8 }}>
+              <div key={c.id} className="wall-cmt">
                 <Avatar name={c.author.name} avatarUrl={c.author.avatarUrl} size={28}
                   userId={c.author.id} clickable />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                    <UserName id={c.author.id} name={c.author.name} size={12.5} />
-                    {c.author.position && (
-                      <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{c.author.position}</span>
-                    )}
-                    <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{formatDate(c.createdAt)}</span>
+                <div className="wall-cmt-body">
+                  <div className="wall-cmt-head">
+                    <UserName id={c.author.id} name={c.author.name} size={13} />
+                    {c.author.position && <span className="wall-cmt-pos">{c.author.position}</span>}
+                    <span className="wall-cmt-date">{formatDate(c.createdAt)}</span>
                     {canDelete && onDeleteComment && (
                       <button
-                        className="icon-btn"
-                        style={{ width: 22, height: 22, marginLeft: 'auto' }}
+                        type="button"
+                        className="wall-post-del"
+                        style={{ width: 24, height: 24, marginLeft: 'auto' }}
                         onClick={() => onDeleteComment(post.id, c.id)}
                         title="Удалить комментарий"
                       >
@@ -209,21 +188,25 @@ export function PostCard({ post, user, avatarUrl, onReact, onComment, onDelete, 
                       </button>
                     )}
                   </div>
-                  <p style={{
-                    margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5,
-                    whiteSpace: 'pre-wrap', overflowWrap: 'break-word', wordBreak: 'break-word',
-                  }}>
-                    {c.text}
-                  </p>
+                  <p className="wall-cmt-text">{c.text}</p>
                 </div>
               </div>
             )
           })}
+
+          {showComposer && (
+            <CommentComposer
+              user={user}
+              avatarUrl={avatarUrl}
+              onSubmit={async text => {
+                await onComment(post.id, text)
+                setShowComposer(false)
+              }}
+            />
+          )}
         </div>
       )}
-
-      {showComposer && <CommentComposer user={user} avatarUrl={avatarUrl} onSubmit={text => { onComment(post.id, text); setShowComposer(false) }} />}
-    </div>
+    </article>
   )
 }
 
@@ -272,64 +255,53 @@ export function PostComposer({ user, avatarUrl, onPublished }) {
   const canPublish = (text.trim() || imageUrl) && !publishing && !uploading
 
   return (
-    <div style={{ marginBottom: 24 }}>
-      <div className="wall-composer">
-        <div className="composer-row">
-          <div className="composer-avatar">
-            <Avatar name={user?.name} avatarUrl={avatarUrl} />
-          </div>
-          <AutoTextarea
-            className="composer-input"
-            value={text}
-            onChange={setText}
-            placeholder="Поделиться мыслями..."
-            minHeight={44}
-            style={{ padding: '10px 12px', fontSize: 14 }}
-          />
-          <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} style={{ display: 'none' }} />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-            title={imageUrl ? 'Заменить изображение' : 'Добавить изображение'}
-            className="composer-attach"
-            style={{
-              width: 44, height: 44, flexShrink: 0, border: '1px solid var(--border-color)', borderRadius: 12,
-              background: imageUrl ? 'rgba(255,214,10,0.10)' : 'transparent',
-              color: imageUrl ? 'var(--accent-lime)' : 'var(--text-secondary)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: uploading ? 'wait' : 'pointer', outline: 'none',
-            }}
-          >
-            {uploading ? '···' : <PaperclipIcon />}
-          </button>
-          <Btn onClick={publish} disabled={!canPublish}
-            className="composer-submit"
-            style={{ height: 44, padding: '0 22px', fontSize: 13.5, flexShrink: 0 }}>
-            <span className="composer-submit-label">{publishing ? 'Публикуем...' : 'Опубликовать'}</span>
-            <span className="composer-submit-icon"><PaperPlaneIcon /></span>
-          </Btn>
-        </div>
+    <div className="wall-compose">
+      <div className="wall-compose-top">
+        <Avatar name={user?.name} avatarUrl={avatarUrl} size={40} />
+        <AutoTextarea
+          className="wall-compose-input"
+          value={text}
+          onChange={setText}
+          placeholder="Поделитесь мыслями, прогрессом или вопросом с участниками..."
+          minHeight={54}
+        />
+      </div>
 
-        {imageUrl && (
-          <div style={{ marginTop: 12, position: 'relative', display: 'inline-block' }}>
-            <img src={imageUrl} alt="" style={{
-              maxHeight: 180, maxWidth: '100%', display: 'block', borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-color)',
-            }} />
-            <button
-              onClick={() => setImageUrl('')}
-              style={{
-                position: 'absolute', top: 6, right: 6, border: 'none', borderRadius: 'var(--radius-pill)',
-                background: 'rgba(0,0,0,0.7)', color: 'var(--on-accent)', fontSize: 12, fontWeight: 600,
-                padding: '4px 10px', cursor: 'pointer', outline: 'none',
-              }}
-            >
+      {imageUrl && (
+        <div className="wall-compose-preview">
+          <div className="wall-compose-imgwrap">
+            <img src={imageUrl} alt="" />
+            <button type="button" className="wall-compose-remove" onClick={() => setImageUrl('')}>
               Убрать
             </button>
           </div>
-        )}
+        </div>
+      )}
+
+      {error && <div className="wall-compose-err">{error}</div>}
+
+      <div className="wall-compose-foot">
+        <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} style={{ display: 'none' }} />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className={`wall-attach-btn${imageUrl ? ' has-file' : ''}`}
+        >
+          <PaperclipIcon />
+          <span>{uploading ? 'Загрузка...' : imageUrl ? 'Заменить фото' : 'Прикрепить фото'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="wall-publish-btn"
+          onClick={publish}
+          disabled={!canPublish}
+        >
+          <PaperPlaneIcon />
+          <span>{publishing ? 'Публикуем...' : 'Опубликовать'}</span>
+        </button>
       </div>
-      {error && <div style={{ color: 'var(--danger)', fontSize: 12, marginTop: 8 }}>{error}</div>}
     </div>
   )
 }

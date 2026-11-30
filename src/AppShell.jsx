@@ -26,7 +26,6 @@ import AutumnCampPage from './pages/AutumnCampPage'
 import AutumnOnboardingPage from './pages/AutumnOnboardingPage'
 import VacanciesPage from './pages/VacanciesPage'
 import DatingPage from './pages/DatingPage'
-import CoursesPage from './pages/CoursesPage'
 import MathCoursePage from './pages/MathCoursePage'
 import MathTheoryPage from './pages/MathTheoryPage'
 import MathHomeworkPage from './pages/MathHomeworkPage'
@@ -179,9 +178,6 @@ export default function AppShell({ user, onLogout }) {
               <MessagesPage user={user} onUnreadChange={refreshBadges} />
             } />
             <Route path="/dating" element={<DatingPage />} />
-            <Route path="/courses" element={<CoursesPage user={user} />} />
-            <Route path="/courses/:slug" element={<CoursesPage user={user} />} />
-            <Route path="/courses/:slug/:lessonId" element={<CoursesPage user={user} />} />
             <Route path="/notifications" element={<NotificationsPage onRead={refreshBadges} />} />
             <Route path="/likebezy"   element={<LikebezyPage user={user} />} />
             <Route path="/likebezy/:id" element={<LikebezyPage user={user} />} />
