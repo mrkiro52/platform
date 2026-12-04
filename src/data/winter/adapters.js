@@ -18,7 +18,8 @@ export function lessonFromWeek(ch) {
     else if (b.t === 'note') cur.blocks.push({ t: 'note', text: b.v })
     else if (b.t === 'cards') cur.blocks.push({ t: 'cards', items: b.v })
     else if (b.t === 'viz') cur.blocks.push({ t: 'viz', block: b })
-    // Видеозаписи осеннего потока (b.t === 'video' и 'mp4') в зимний лагерь не переносим
+    else if (b.t === 'video') cur.blocks.push({ t: 'video', v: b.v })
+    // Одиночные mp4-записи осеннего потока в зимний лагерь не переносим
     else if (b.t === 'link') cur.blocks.push({ t: 'linkcard', href: b.href, title: b.title, text: b.text })
   }
   return {

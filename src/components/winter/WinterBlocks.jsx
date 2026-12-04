@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import ProgramBlocks, { Rich } from '../program/ProgramBlocks'
 import AlgoViz from '../AlgoViz'
+import MultiPartVideo, { PYTHON_BASICS_PARTS } from '../MultiPartVideo'
+
+const VIDEO_SETS = {
+  'python-basics': PYTHON_BASICS_PARTS,
+}
 
 // Блоки урока зимнего лагеря: всё, что умеет ProgramBlocks, плюс блоки недельных материалов
 // (карточки, пошаговые схемы, ссылки), которые приходят из lessonFromWeek, и блоки курса
@@ -35,12 +40,17 @@ function Special({ b }) {
           <span className="wl-linkcard-text">{b.text}</span>
         </a>
       )
+    case 'video': {
+      const parts = VIDEO_SETS[b.v]
+      if (!parts) return null
+      return <div className="wl-video"><MultiPartVideo parts={parts} theme="winter" /></div>
+    }
     default:
       return null
   }
 }
 
-const SPECIAL = new Set(['cards', 'viz', 'linkcard', 'reveal'])
+const SPECIAL = new Set(['cards', 'viz', 'linkcard', 'reveal', 'video'])
 
 export default function WinterBlocks({ blocks }) {
   // Подряд идущие обычные блоки отдаём ProgramBlocks пачкой

@@ -6,9 +6,17 @@ import VideoPlayer from './VideoPlayer'
  * контейнер шириной с видео, каждая кнопка занимает 1/N ширины.
  * Выбранная кнопка — сплошной зелёный фон, остальные — полупрозрачный зелёный.
  */
-export default function MultiPartVideo({ parts = [] }) {
+export default function MultiPartVideo({ parts = [], theme = 'default' }) {
   const [active, setActive] = useState(0)
   if (!parts.length) return null
+
+  const isWinter = theme === 'winter'
+  const borderColor = isWinter ? 'rgba(91,200,245,0.35)' : 'rgba(255,214,10,0.25)'
+  const activeBg = isWinter ? 'var(--w, #5BC8F5)' : 'var(--accent-lime)'
+  const activeColor = isWinter ? 'var(--w-ink, #06121A)' : '#0a0a14'
+  const idleBg = isWinter ? 'rgba(91,200,245,0.16)' : 'rgba(255,214,10,0.18)'
+  const hoverBg = isWinter ? 'rgba(91,200,245,0.28)' : 'rgba(255,214,10,0.3)'
+  const idleColor = isWinter ? 'var(--w-text, #9EDFFF)' : 'var(--accent-lime)'
 
   return (
     <div style={{ marginBottom: 32 }}>
@@ -24,7 +32,7 @@ export default function MultiPartVideo({ parts = [] }) {
         margin: '-20px auto 0',
         borderRadius: 12,
         overflow: 'hidden',
-        border: '1px solid rgba(255,214,10,0.25)',
+        border: `1px solid ${borderColor}`,
       }}>
         {parts.map((_, i) => {
           const selected = i === active
@@ -40,12 +48,12 @@ export default function MultiPartVideo({ parts = [] }) {
                 cursor: 'pointer',
                 fontSize: 14,
                 fontWeight: 700,
-                background: selected ? 'var(--accent-lime)' : 'rgba(255,214,10,0.18)',
-                color: selected ? '#0a0a14' : 'var(--accent-lime)',
+                background: selected ? activeBg : idleBg,
+                color: selected ? activeColor : idleColor,
                 transition: 'background 0.15s, color 0.15s',
               }}
-              onMouseEnter={e => { if (!selected) e.currentTarget.style.background = 'rgba(255,214,10,0.3)' }}
-              onMouseLeave={e => { if (!selected) e.currentTarget.style.background = 'rgba(255,214,10,0.18)' }}
+              onMouseEnter={e => { if (!selected) e.currentTarget.style.background = hoverBg }}
+              onMouseLeave={e => { if (!selected) e.currentTarget.style.background = idleBg }}
             >
               {i + 1}
             </button>
