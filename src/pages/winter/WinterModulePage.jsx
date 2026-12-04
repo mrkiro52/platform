@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   WINTER_CONTACT, findWinterChapter, findWinterModule, isCountable, taskKey, winterDirectionOf, winterProgram,
@@ -11,6 +11,8 @@ import SqlDataset from '../../components/SqlDataset'
 import { HW_LABEL, summarize, useWinterHomework } from '../../components/winter/useWinterHomework'
 import { markVisited, plural } from '../../components/winter/winterLocal'
 import WinterChapterCard from '../../components/winter/WinterChapterCard'
+import { SplitButton, useSplitScreen } from '../../components/HomeworkSplit'
+import WinterSplitPanel, { useSplitMedia } from '../../components/winter/WinterSplitPanel'
 import { chapterStep, chapterUrl, winterRoute } from '../../data/winter/route'
 import '../../winter.css'
 
@@ -204,7 +206,55 @@ function useLesson(meta) {
   return lesson
 }
 
-function ChapterNavigation({ entry, prev, next, homework, taskPage = false }) {
+function useTaskData(meta) {
+  const [data, setData] = useState(null)
+  useEffect(() => {
+    let alive = true
+    setData(null)
+    if (meta?.task?.load) meta.task.load().then(d => { if (alive) setData(d) })
+    return () => { alive = false }
+  }, [meta])
+  return data
+}
+
+function TaskContent({ mod, meta, lesson, data, user, homework }) {
+  const key = taskKey(mod, meta)
+  const kind = meta.task?.kind
+  const title = meta.task?.title || meta.title
+  const needsData = Boolean(meta.task?.load)
+  const waiting = (needsData && !data) || (!meta.taskOnly && !lesson) || homework.loading
+  const server = homework.byKey[key] || null
+
+  if (waiting) {
+    return <div className="prg-section"><p className="prg-loading">Загружаем задание…</p></div>
+  }
+
+  return (
+    <div className="prg-task-body">
+      {kind === 'quiz' && meta.task.dataset && (
+        <section className="prg-section">
+          <div className="prg-section-head">
+            <span className="prg-section-num">Данные</span>
+            <h2 className="prg-section-title">Датасет интернет-магазина</h2>
+          </div>
+          <SqlDataset />
+          <p className="prg-small">Хочешь больше практики с автопроверкой — открой <Link className="prg-link" to="/trainings/sql">SQL-тренажёр</Link>: там запросы выполняются на настоящей базе.</p>
+        </section>
+      )}
+      {kind === 'quiz' && <WinterTask key={key} quiz={data} taskKey={key} title={title} user={user} server={server} onSaved={homework.upsert} />}
+      {kind === 'auto' && <WinterAutoTest key={key} test={data} taskKey={key} title={title} server={server} onSaved={homework.upsert} />}
+      {/* Ссылка на ноутбук; «скоро появится» — только если у главы нет своего задания с файлами */}
+      {kind === 'notebook' && (meta.task.url || !lesson?.assignment) && <NotebookPanel task={meta.task} />}
+      {lesson?.assignment && (kind === 'notebook' || kind === 'self' || meta.practice) && (
+        <Assignment a={lesson.assignment} title={meta.practice ? 'Практика в ноутбуке — по желанию' : undefined} />
+      )}
+      {kind === 'self' && !lesson?.assignment && <div className="prg-empty">Отдельного задания у этой главы нет — решай задачи из конспекта.</div>}
+      {!kind && <div className="prg-empty">У этой главы нет задания — проверь себя по вопросам в конце конспекта.</div>}
+    </div>
+  )
+}
+
+function ChapterNavigation({ entry, prev, next, homework, taskPage = false, inlineTask = false }) {
   if (!entry) return <Link className="prg-back" to="/winter-camp">Вернуться на главную</Link>
   const needsResult = entry.ch.taskOnly || isCountable(entry.ch)
   const step = needsResult ? chapterStep(entry, homework.byKey) : null
@@ -216,14 +266,14 @@ function ChapterNavigation({ entry, prev, next, homework, taskPage = false }) {
   else if (status === 'submitted') hint = 'Работа на проверке. Можно продолжать обучение.'
   else if (step) hint = entry.ch.optional
     ? 'Эта глава по желанию. Можешь выполнить задание или продолжить программу.'
-    : 'Выполни этот шаг, чтобы перейти к следующей главе.'
+    : 'Выполни задание выше, чтобы перейти к следующей главе.'
 
   return (
     <nav className="wc-chapter-nav" aria-label="Навигация по главам">
       <div className="wc-chapter-nav-main">
         {hint && <p className="prg-p">{hint}</p>}
         <div className="wc-chapter-nav-actions">
-          {step && !taskPage && !homework.loading && !homework.error && (
+          {step && !taskPage && !inlineTask && !homework.loading && !homework.error && (
             <Link className="prg-task-cta-btn" to={step.url}>{step.label}</Link>
           )}
           {(canContinue || entry.ch.optional) && (
@@ -245,10 +295,17 @@ function ChapterNavigation({ entry, prev, next, homework, taskPage = false }) {
 }
 
 function Lesson({ mod, meta, user, homework, entry, prev, next }) {
-  const navigate = useNavigate()
   const lesson = useLesson(meta)
+  const taskData = useTaskData(meta)
   const id = taskKey(mod, meta)
   const hw = homework.byKey[id]
+  const hasTask = Boolean(meta.task)
+  const [splitOpen, toggleSplit] = useSplitScreen(hasTask)
+  const isWide = useSplitMedia()
+  const showSplit = hasTask && splitOpen && isWide
+  const heroRef = useRef(null)
+  const taskHeadRef = useRef(null)
+
   useEffect(() => {
     window.scrollTo(0, 0)
     markVisited(user, id)
@@ -256,89 +313,100 @@ function Lesson({ mod, meta, user, homework, entry, prev, next }) {
 
   if (!lesson) return <section className="page active prg-page is-winter"><p className="prg-loading">Загружаем главу…</p></section>
 
-  const jump = (target) => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  const taskUrl = `${base(mod)}/${meta.ref}/task`
   const sections = lesson.sections
+  const kind = meta.task?.kind
+  const taskTitle = meta.task?.title || (kind === 'auto' ? 'Тест к главе' : 'Задание к главе')
+  const count = taskData?.questions?.length
+  const statusLabel = hw ? (HW_LABEL[hw.status] || hw.status) : null
+
+  const jumpToTask = () => {
+    if (showSplit) {
+      document.querySelector('.split-pane')?.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      document.getElementById('winter-task')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 
   return (
     <section className="page active prg-page is-winter">
       <BackLink to="/winter-camp">Вернуться на главную</BackLink>
-      <div className="prg-hero">
+      <div className="prg-hero" ref={heroRef}>
         <span className="prg-tag">{entry ? `Глава ${entry.number} · ${mod.short}` : meta.label || mod.short}</span>
         <h1 className="prg-title">{meta.title || lesson.title}</h1>
         {(lesson.intro || lesson.summary) && <p className="prg-lead">{lesson.intro || lesson.summary}</p>}
         <div className="prg-hero-meta">
           <span className="prg-chip">{sections.length} {plural(sections.length, 'раздел', 'раздела', 'разделов')}</span>
           <Difficulty level={meta.difficulty} />
-          {meta.task && (
-            <button type="button" className="prg-chip is-link" onClick={() => navigate(taskUrl)}>
-              {meta.task.kind === 'auto' ? 'Тест' : 'Задание'}{hw ? ` · ${HW_LABEL[hw.status] || hw.status}` : ''} →
+          {hasTask && (
+            <button type="button" className="prg-chip is-link" onClick={jumpToTask}>
+              {kind === 'auto' ? 'Тест' : 'Задание'}{statusLabel ? ` · ${statusLabel}` : ''} ↓
             </button>
+          )}
+          {hasTask && (
+            <SplitButton open={splitOpen} onClick={() => toggleSplit(heroRef.current)} />
           )}
           {meta.video && <a className="prg-chip is-link" href={meta.video} target="_blank" rel="noopener noreferrer">▶ {meta.videoLabel || 'Запись встречи'}</a>}
         </div>
       </div>
 
-      <div className="prg-layout">
-        <nav className="prg-toc" aria-label="Содержание главы">
-          <div className="prg-toc-label">Содержание</div>
+      <div className="prg-content">
+        <ProgramContext.Provider value={meta.files || null}>
           {sections.map((s, i) => (
             <Fragment key={s.id}>
-              {s.divider && <div className="prg-toc-divider">{s.divider}</div>}
-              <button type="button" className="prg-toc-item" onClick={() => jump(`prg-${s.id}`)}>
-                <span className="prg-toc-num">{i + 1}</span>
-                <span>{s.title}</span>
-              </button>
+              {s.divider && <div className="prg-divider">{s.divider}</div>}
+              <section id={`prg-${s.id}`} className="prg-section">
+                <div className="prg-section-head">
+                  <span className="prg-section-num">{i + 1}</span>
+                  <h2 className="prg-section-title">{s.title}</h2>
+                </div>
+                <WinterBlocks blocks={s.blocks} />
+                <Terms terms={s.terms} />
+              </section>
             </Fragment>
           ))}
-          {lesson.selfCheck?.length > 0 && (
-            <button type="button" className="prg-toc-item" onClick={() => jump('prg-selfcheck')}>
-              <span className="prg-toc-num">?</span>
-              <span>Проверь себя</span>
-            </button>
-          )}
-          {meta.task && (
-            <button type="button" className="prg-toc-item is-task" onClick={() => navigate(taskUrl)}>
-              <span className="prg-toc-num">✓</span>
-              <span>{meta.task.kind === 'auto' ? 'Тест к главе' : 'Задание к главе'}</span>
-            </button>
-          )}
-        </nav>
-
-        <div className="prg-content">
-          <ProgramContext.Provider value={meta.files || null}>
-            {sections.map((s, i) => (
-              <Fragment key={s.id}>
-                {s.divider && <div className="prg-divider">{s.divider}</div>}
-                <section id={`prg-${s.id}`} className="prg-section">
-                  <div className="prg-section-head">
-                    <span className="prg-section-num">{i + 1}</span>
-                    <h2 className="prg-section-title">{s.title}</h2>
-                  </div>
-                  <WinterBlocks blocks={s.blocks} />
-                  <Terms terms={s.terms} />
-                </section>
-              </Fragment>
-            ))}
-          </ProgramContext.Provider>
 
           <SelfCheck items={lesson.selfCheck} />
           <MiniQuiz quiz={lesson.miniQuiz} />
 
-          {meta.task && !isCountable(meta) && (
-            <section className="prg-section prg-task-cta">
-              <div>
-                <h2 className="prg-section-title">{meta.task.kind === 'auto' ? 'Тест к главе' : 'Задание к главе'}</h2>
-                <p className="prg-p">{CTA_TEXT[meta.task.kind]}</p>
+          {hasTask && !showSplit && (
+            <section id="winter-task" className="wc-inline-task">
+              <div className="wc-inline-task-head" ref={taskHeadRef}>
+                <div>
+                  <span className="prg-tag">{kind === 'auto' ? 'Тест к главе' : 'Домашнее задание'}</span>
+                  <h2 className="wc-inline-task-title">{taskTitle}</h2>
+                  <p className="prg-p" style={{ marginBottom: 0 }}>
+                    {kind === 'quiz' && taskData?.intro ? taskData.intro : CTA_TEXT[kind] || ''}
+                  </p>
+                </div>
+                <div className="wc-inline-task-actions">
+                  {kind && <span className="prg-chip">{KIND_CHIP[kind]}</span>}
+                  {kind === 'quiz' && count > 0 && (
+                    <span className="prg-chip">{count} {plural(count, ...(taskData.unit || ['вопрос', 'вопроса', 'вопросов']))}</span>
+                  )}
+                  <SplitButton open={splitOpen} onClick={() => toggleSplit(taskHeadRef.current)} />
+                </div>
               </div>
-              <button type="button" className="prg-task-cta-btn" onClick={() => navigate(taskUrl)}>
-                {hw ? 'Открыть работу →' : 'Перейти к заданию →'}
-              </button>
+              {homework.error && <div className="pq-alert" role="alert">{homework.error}</div>}
+              <TaskContent mod={mod} meta={meta} lesson={lesson} data={taskData} user={user} homework={homework} />
             </section>
           )}
 
-          <ChapterNavigation entry={entry} prev={prev} next={next} homework={homework} />
-        </div>
+          {showSplit && (
+            <WinterSplitPanel
+              kicker={`Сплит скрин${entry ? ` · глава ${entry.number}` : ''} · ${mod.short}`}
+              title={taskTitle}
+              subtitle={meta.title || lesson.title}
+              statusLabel={statusLabel}
+              scrollKey={id}
+              onClose={() => toggleSplit(heroRef.current)}
+            >
+              {homework.error && <div className="pq-alert" role="alert">{homework.error}</div>}
+              <TaskContent mod={mod} meta={meta} lesson={lesson} data={taskData} user={user} homework={homework} />
+            </WinterSplitPanel>
+          )}
+        </ProgramContext.Provider>
+
+        <ChapterNavigation entry={entry} prev={prev} next={next} homework={homework} inlineTask={hasTask} />
       </div>
     </section>
   )

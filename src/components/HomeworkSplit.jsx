@@ -13,7 +13,7 @@ import { chaptersOf, tasksOf, hwNumberOf, hasLevels, OPEN_WEEKS } from '../data/
 // так же, как это уже делает AntiReels (reels-lock).
 
 const OPEN_KEY = 'kiro_split_open'
-const RATIO_KEY = 'kiro_split_ratio'
+export const RATIO_KEY = 'kiro_split_ratio'
 const RATIO_MIN = 30
 const RATIO_MAX = 70
 // Уже этой ширины окна двум колонкам тесно — там сплит не предлагается
@@ -21,7 +21,7 @@ export const SPLIT_MEDIA = '(min-width: 1100px)'
 
 const clamp = (v) => Math.min(RATIO_MAX, Math.max(RATIO_MIN, v))
 
-function readRatio() {
+export function readRatio() {
   try {
     const v = Number(localStorage.getItem(RATIO_KEY))
     return v ? clamp(v) : 50
@@ -111,7 +111,7 @@ export function SplitButton({ open, onClick }) {
 
 // Ручка между половинами: тянуть мышью, стрелками с клавиатуры,
 // двойной клик — поровну
-function SplitHandle({ ratio, setRatio, container }) {
+export function SplitHandle({ ratio, setRatio, container, className = '' }) {
   const onPointerDown = (e) => {
     if (e.button !== 0) return
     e.preventDefault()
@@ -142,7 +142,7 @@ function SplitHandle({ ratio, setRatio, container }) {
 
   return (
     <div
-      className="split-handle"
+      className={`split-handle${className ? ` ${className}` : ''}`}
       role="separator"
       aria-orientation="vertical"
       aria-label="Ширина половин. Стрелки влево и вправо меняют ширину"

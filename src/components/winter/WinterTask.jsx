@@ -84,12 +84,16 @@ export default function WinterTask({ quiz, taskKey, title, user, server, onSaved
     setMode(server && server.status !== 'rework' ? 'done' : 'answer')
   }, [server, mode])
 
-  // Черновик пишем в браузер с небольшой задержкой — не на каждую букву
+  // Черновик пишем в браузер с небольшой задержкой — не на каждую букву,
+  // а при размонтировании (например, переключении сплит-скрина) сбрасываем сразу
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   useEffect(() => {
     const t = setTimeout(() => { writeDraft(storageKey, draft); setSavedTick(true) }, 400)
     setSavedTick(false)
     return () => clearTimeout(t)
   }, [draft, storageKey])
+  useEffect(() => () => { writeDraft(storageKey, draftRef.current) }, [storageKey])
 
   const questions = quiz.questions
   const index = Math.min(draft.index, questions.length - 1)
