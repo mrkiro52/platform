@@ -19,7 +19,14 @@ export function lessonFromWeek(ch) {
     else if (b.t === 'cards') cur.blocks.push({ t: 'cards', items: b.v })
     else if (b.t === 'viz') cur.blocks.push({ t: 'viz', block: b })
     else if (b.t === 'video') cur.blocks.push({ t: 'video', v: b.v })
-    // Одиночные mp4-записи осеннего потока в зимний лагерь не переносим
+    else if (b.t === 'mp4') {
+      const block = { t: 'mp4', src: b.src }
+      if (ch.id === 'big-o-basics' && cur.blocks.length && cur.blocks[cur.blocks.length - 1].t === 'p') {
+        cur.blocks.splice(cur.blocks.length - 1, 0, block)
+      } else {
+        cur.blocks.push(block)
+      }
+    }
     else if (b.t === 'link') cur.blocks.push({ t: 'linkcard', href: b.href, title: b.title, text: b.text })
   }
   return {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ProgramBlocks, { Rich } from '../program/ProgramBlocks'
 import AlgoViz from '../AlgoViz'
 import MultiPartVideo, { PYTHON_BASICS_PARTS } from '../MultiPartVideo'
+import VideoPlayer from '../VideoPlayer'
 
 const VIDEO_SETS = {
   'python-basics': PYTHON_BASICS_PARTS,
@@ -45,12 +46,14 @@ function Special({ b }) {
       if (!parts) return null
       return <div className="wl-video"><MultiPartVideo parts={parts} theme="winter" /></div>
     }
+    case 'mp4':
+      return <div className="wl-video"><VideoPlayer src={b.src} /></div>
     default:
       return null
   }
 }
 
-const SPECIAL = new Set(['cards', 'viz', 'linkcard', 'reveal', 'video'])
+const SPECIAL = new Set(['cards', 'viz', 'linkcard', 'reveal', 'video', 'mp4'])
 
 export default function WinterBlocks({ blocks }) {
   // Подряд идущие обычные блоки отдаём ProgramBlocks пачкой
