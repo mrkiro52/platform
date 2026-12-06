@@ -924,3 +924,221 @@ const EntrancePage = {
 }
 
 PAGES.entrance = EntrancePage
+
+// ── Студенты зимы (карточки учеников с Telegram, описанием и историей) ─────
+
+function rosterInitial(s) {
+  return (String(s.nickname || s.name || '?').trim()[0] || '?').toUpperCase()
+}
+
+function rosterAvatarHtml(s, lg = false) {
+  const letter = esc(rosterInitial(s))
+  const cls = lg ? 'wr-ava is-lg' : 'wr-ava'
+  if (s.avatarUrl) {
+    return `<div class="${cls}"><img src="${esc(s.avatarUrl)}" alt="" onerror="this.remove();this.parentNode.textContent='${letter}'"/></div>`
+  }
+  return `<div class="${cls}">${letter}</div>`
+}
+
+function formatTgHandle(raw) {
+  const clean = String(raw || '').trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@+/, '')
+  return clean ? `@${clean}` : ''
+}
+
+function tgHref(raw) {
+  const clean = String(raw || '').trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@+/, '')
+  return clean ? `https://t.me/${encodeURIComponent(clean)}` : ''
+}
+
+const WinterRosterPage = {
+  list: [],
+  dir: 'all',
+  q: '',
+
+  async render(view, ctx) {
+    view.innerHTML = WinterRosterPage.head() + skeleton({ rows: 6 })
+    const list = await api('/api/winter/admin/roster')
+    if (ctx.stale()) return
+    WinterRosterPage.list = list
+    WinterRosterPage.dir = ctx.query.get('dir') || 'all'
+    WinterRosterPage.q = ctx.query.get('q') || ''
+    view.innerHTML = WinterRosterPage.head() + `
+      <div class="toolbar">
+        <span id="wr-dirs"></span>
+        <span class="spacer"></span>
+        ${searchBox('wr-q', WinterRosterPage.q, 'Логин, Telegram, описание, заметки…', 'WinterRosterPage.setQ')}
+      </div>
+      <div id="wr-grid"></div>`
+    WinterRosterPage.paint()
+  },
+
+  head() {
+    const n = WinterRosterPage.list.length
+    return pageHead({
+      title: 'Студенты зимы',
+      sub: n
+        ? `${fmt(n)} ${plural(n, 'ученик', 'ученика', 'учеников')} зимнего лагеря · нажми на карточку, чтобы редактировать описание и историю взаимодействия`
+        : 'Карточки учеников зимнего лагеря: логин, Telegram, короткое описание и заметки',
+      actions: `<button class="btn-icon is-bordered" onclick="Router.reload()" title="Обновить" aria-label="Обновить">${icon('refresh-cw', 16)}</button>`,
+    })
+  },
+
+  setDir(dir) {
+    WinterRosterPage.dir = dir
+    Router.setQuery({ dir: dir === 'all' ? null : dir })
+    WinterRosterPage.paint()
+  },
+
+  setQ(q) {
+    WinterRosterPage.q = q
+    Router.setQuery({ q: q.trim() || null })
+    WinterRosterPage.paint()
+  },
+
+  paint() {
+    const all = WinterRosterPage.list
+    const dirs = [...new Set(all.map(s => s.direction).filter(Boolean))]
+    $('#wr-dirs').innerHTML = dirs.length > 1
+      ? seg([['all', `Все <span class="count">${fmt(all.length)}</span>`], ...dirs.map(k => [k, `${esc(WINTER_DIRS[k] || k)} <span class="count">${fmt(all.filter(s => s.direction === k).length)}</span>`])], WinterRosterPage.dir, 'WinterRosterPage.setDir')
+      : ''
+
+    const q = WinterRosterPage.q.trim().toLowerCase()
+    const rows = all.filter(s => {
+      if (WinterRosterPage.dir !== 'all' && s.direction !== WinterRosterPage.dir) return false
+      if (!q) return true
+      return [s.nickname, s.name, s.telegram, s.summary, s.notes]
+        .some(v => String(v || '').toLowerCase().includes(q))
+    })
+
+    const el = $('#wr-grid')
+    if (!all.length) {
+      el.innerHTML = `<div class="card">${emptyState('users', 'Студентов пока нет', 'Как только появятся участники зимнего лагеря, их карточки отобразятся здесь')}</div>`
+      return
+    }
+    if (!rows.length) {
+      el.innerHTML = `<div class="card">${emptyState('search', 'Никого не нашли', 'Попробуй изменить поиск или фильтр по направлению')}</div>`
+      return
+    }
+
+    el.innerHTML = `<div class="wr-grid">${rows.map(s => {
+      const tg = formatTgHandle(s.telegram)
+      const href = tgHref(s.telegram)
+      const dirLabel = s.direction ? (WINTER_DIRS[s.direction] || s.direction) : null
+      return `
+        <article class="wr-card" onclick="WinterRosterPage.openModal(${s.id})">
+          <div class="wr-card-head">
+            ${rosterAvatarHtml(s)}
+            <div class="wr-card-id">
+              <div class="wr-card-login-row">
+                <span class="wr-login">${esc(s.nickname)}</span>
+                ${dirLabel ? `<span class="badge is-winter-dir">${esc(dirLabel)}</span>` : ''}
+              </div>
+              <div class="wr-card-sub">
+                ${tg
+                  ? `<a class="wr-tg" href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(tg)}</a>`
+                  : '<span class="wr-empty">Telegram не указан</span>'}
+                ${s.name && s.name !== s.nickname ? `<span class="wr-realname">${esc(s.name)}</span>` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn-icon wr-edit-btn" title="Редактировать" aria-label="Редактировать" onclick="event.stopPropagation(); WinterRosterPage.openModal(${s.id})">
+              ${icon('pencil', 15)}
+            </button>
+          </div>
+
+          <div class="wr-block">
+            <div class="wr-label">Кто он</div>
+            ${s.summary
+              ? `<div class="wr-summary">${esc(s.summary)}</div>`
+              : '<div class="wr-empty">Короткое описание не заполнено</div>'}
+          </div>
+
+          <div class="wr-block wr-block-notes">
+            <div class="wr-label">Заметка и история взаимодействия</div>
+            ${s.notes
+              ? `<div class="wr-notes">${esc(s.notes)}</div>`
+              : '<div class="wr-empty">Заметок пока нет — нажми, чтобы добавить</div>'}
+          </div>
+        </article>`
+    }).join('')}</div>`
+  },
+
+  openModal(id) {
+    const s = WinterRosterPage.list.find(x => x.id === id)
+    if (!s) return
+    const dirLabel = s.direction ? (WINTER_DIRS[s.direction] || s.direction) : 'Без направления'
+    Modal.open(`
+      ${modalHead(`Студент · ${esc(s.nickname)}`, esc(dirLabel))}
+      <div class="wr-modal-top">
+        ${rosterAvatarHtml(s, true)}
+        <div class="wr-modal-who">
+          <div class="wr-login">${esc(s.nickname)}</div>
+          ${s.name && s.name !== s.nickname ? `<div class="muted" style="font-size:12.5px">${esc(s.name)}</div>` : ''}
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="Modal.close(); Router.go('/winter/students/${s.id}')">
+          Прогресс и ДЗ${icon('arrow-right', 14)}
+        </button>
+      </div>
+      <form id="wr-form" onsubmit="WinterRosterPage.save(event, ${s.id})">
+        <div class="field">
+          <label for="wr-tg-in">Никнейм в Telegram</label>
+          <input id="wr-tg-in" type="text" value="${esc(s.telegram)}" placeholder="@username" maxlength="100" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="wr-sum-in">Короткое описание (кто он)</label>
+          <textarea id="wr-sum-in" rows="2" placeholder="Возраст, город, бэкграунд, цель в лагере…" maxlength="500">${esc(s.summary)}</textarea>
+        </div>
+        <div class="field">
+          <div class="wr-notes-head">
+            <label for="wr-notes-in" style="margin:0">Заметка (история взаимодействия)</label>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="WinterRosterPage.appendDate()">+ Дата</button>
+          </div>
+          <textarea id="wr-notes-in" rows="11" placeholder="История общения, созвоны, договорённости, сильные стороны, риски…">${esc(s.notes)}</textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Отмена</button>
+          <button type="submit" class="btn btn-primary" id="wr-save-btn">Сохранить</button>
+        </div>
+      </form>
+    `, { size: 'lg' })
+  },
+
+  appendDate() {
+    const ta = $('#wr-notes-in')
+    if (!ta) return
+    const d = new Date(Date.now() + 3 * 3600 * 1000)
+    const stamp = `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}: `
+    const prefix = ta.value && !ta.value.endsWith('\n') ? '\n\n' : (ta.value ? '\n' : '')
+    ta.value = ta.value + prefix + stamp
+    ta.focus()
+    ta.setSelectionRange(ta.value.length, ta.value.length)
+    ta.scrollTop = ta.scrollHeight
+  },
+
+  async save(e, id) {
+    e.preventDefault()
+    const btn = $('#wr-save-btn')
+    btn.disabled = true
+    btn.textContent = 'Сохраняем…'
+    try {
+      const updated = await api(`/api/winter/admin/roster/${id}`, {
+        method: 'PATCH',
+        body: {
+          telegram: $('#wr-tg-in').value,
+          summary: $('#wr-sum-in').value,
+          notes: $('#wr-notes-in').value,
+        },
+      })
+      const idx = WinterRosterPage.list.findIndex(x => x.id === id)
+      if (idx !== -1) WinterRosterPage.list[idx] = updated
+      Modal.close()
+      WinterRosterPage.paint()
+      toast('Карточка сохранена')
+    } catch (err) {
+      toast(err.message || 'Не удалось сохранить', 'err')
+      btn.disabled = false
+      btn.textContent = 'Сохранить'
+    }
+  },
+}
+
+PAGES.winterRoster = WinterRosterPage

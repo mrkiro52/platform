@@ -1546,6 +1546,18 @@ function migrate() {
       console.log('✅ Migration 55 completed: winter_mentor_calls supports call types')
     }).immediate()
   }
+  // Миграция 56: карточка студента зимнего лагеря (Telegram, короткое описание, заметки по взаимодействию)
+  if (db.pragma('user_version', { simple: true }) < 56) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 56) return
+      const cols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name)
+      if (!cols.includes('winter_telegram')) db.exec("ALTER TABLE users ADD COLUMN winter_telegram TEXT NOT NULL DEFAULT ''")
+      if (!cols.includes('winter_summary'))  db.exec("ALTER TABLE users ADD COLUMN winter_summary TEXT NOT NULL DEFAULT ''")
+      if (!cols.includes('winter_notes'))    db.exec("ALTER TABLE users ADD COLUMN winter_notes TEXT NOT NULL DEFAULT ''")
+      db.pragma('user_version = 56')
+      console.log('✅ Migration 56 completed: added winter student roster fields')
+    }).immediate()
+  }
 }
 
 migrate()

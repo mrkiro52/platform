@@ -1,5 +1,5 @@
 const express = require('express')
-const { verifyToken, requireWinterReview } = require('../middleware/auth')
+const { verifyToken, requireAdmin, requireWinterReview } = require('../middleware/auth')
 const { mentorDirection } = require('../admins')
 const db = require('../db')
 const { notify } = require('../notify')
@@ -483,6 +483,62 @@ router.delete('/admin/calls/:id', requireWinterReview, (req, res) => {
       })
     }
     res.json({ ok: true })
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+// ── Студенты зимы (карточки: логин, Telegram, описание, заметки, аватар) ───
+
+function mapRosterRow(u) {
+  return {
+    id: u.id,
+    nickname: u.nickname,
+    name: u.name || '',
+    avatarUrl: u.avatar_url || '',
+    direction: u.winter_direction || null,
+    directionName: DIRECTION_NAMES[u.winter_direction] || null,
+    telegram: u.winter_telegram || '',
+    summary: u.winter_summary || '',
+    notes: u.winter_notes || '',
+  }
+}
+
+// GET /api/winter/admin/roster — карточки всех учеников зимнего лагеря
+router.get('/admin/roster', requireAdmin, (req, res) => {
+  try {
+    const rows = db.prepare(`
+      SELECT id, nickname, name, avatar_url, winter_direction,
+             winter_telegram, winter_summary, winter_notes
+        FROM users
+       WHERE is_winter_camp_2027 = 1
+       ORDER BY nickname COLLATE NOCASE
+    `).all()
+    res.json(rows.map(mapRosterRow))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+// PATCH /api/winter/admin/roster/:id — обновить Telegram, описание и заметку студента
+router.patch('/admin/roster/:id', requireAdmin, (req, res) => {
+  try {
+    const u = db.prepare('SELECT id FROM users WHERE id = ? AND is_winter_camp_2027 = 1').get(req.params.id)
+    if (!u) return res.status(404).json({ message: 'Студент не найден' })
+    const telegram = String(req.body?.telegram ?? '').trim().slice(0, 100)
+    const summary = String(req.body?.summary ?? '').trim().slice(0, 500)
+    const notes = String(req.body?.notes ?? '').slice(0, 50000)
+    db.prepare(`
+      UPDATE users
+         SET winter_telegram = ?, winter_summary = ?, winter_notes = ?
+       WHERE id = ?
+    `).run(telegram, summary, notes, u.id)
+    const updated = db.prepare(`
+      SELECT id, nickname, name, avatar_url, winter_direction,
+             winter_telegram, winter_summary, winter_notes
+        FROM users WHERE id = ?
+    `).get(u.id)
+    res.json(mapRosterRow(updated))
   } catch (e) {
     res.status(500).json({ message: e.message })
   }

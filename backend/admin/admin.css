@@ -1043,3 +1043,53 @@ a.kpi:hover{border-color:var(--lime-line)}
 .ent-topic{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--r-pill);background:rgba(91,200,245,.1);color:#9EDFFF;font-size:11px;font-weight:700;margin-bottom:6px}
 .ent-q-body{min-width:0;flex:1}
 .ent-modal-list{max-height:58vh;overflow-y:auto;padding-right:4px}
+
+/* Студенты зимы — карточки */
+.wr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.wr-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:16px 18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;
+  transition:border-color .15s,background .15s,transform .15s;
+}
+.wr-card:hover{border-color:rgba(91,200,245,.45);background:var(--bg3)}
+.wr-card-head{display:flex;align-items:center;gap:12px}
+.wr-ava{
+  width:46px;height:46px;border-radius:50%;flex-shrink:0;overflow:hidden;
+  background:rgba(91,200,245,.14);border:1px solid rgba(91,200,245,.32);
+  color:#9EDFFF;font-family:var(--font-syne);font-size:17px;font-weight:700;
+  display:grid;place-items:center;user-select:none;
+}
+.wr-ava.is-lg{width:54px;height:54px;font-size:20px}
+.wr-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.wr-card-id{flex:1;min-width:0}
+.wr-card-login-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wr-login{font-family:var(--font-syne);font-size:14.5px;font-weight:700;color:var(--text);word-break:break-word}
+.badge.is-winter-dir{background:rgba(91,200,245,.12);color:#9EDFFF;border:1px solid rgba(91,200,245,.28)}
+.wr-card-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12.5px}
+.wr-tg{
+  color:#9EDFFF;font-weight:600;text-decoration:none;
+  background:rgba(91,200,245,.09);padding:2px 8px;border-radius:var(--r-pill);
+  transition:background .15s;
+}
+.wr-tg:hover{background:rgba(91,200,245,.2)}
+.wr-realname{color:var(--text3);font-size:12px}
+.wr-edit-btn{flex-shrink:0;opacity:.65}
+.wr-card:hover .wr-edit-btn{opacity:1}
+.wr-block{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--border)}
+.wr-label{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+.wr-summary{font-size:13.5px;color:var(--text);line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.wr-notes{
+  font-size:13px;color:var(--text2);line-height:1.55;white-space:pre-wrap;word-break:break-word;
+  max-height:180px;overflow-y:auto;padding:8px 10px;border-radius:var(--r-sm);
+  background:var(--bg);border:1px solid var(--border);
+}
+.wr-empty{font-size:12.5px;color:var(--text3);font-style:italic}
+.wr-modal-top{
+  display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:12px 14px;
+  border-radius:var(--r-md);background:var(--bg3);border:1px solid var(--border);
+}
+.wr-modal-who{flex:1;min-width:0}
+.wr-notes-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+@media (max-width:600px){
+  .wr-grid{grid-template-columns:minmax(0,1fr)}
+}

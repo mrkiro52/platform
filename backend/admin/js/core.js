@@ -296,6 +296,13 @@ const ALL = ['full', 'homework', 'tasks', 'producer']
 const canSee = (item) => (item.sales ? !!Session.person : item.scopes.includes(Session.scope))
 
 const NAV = [
+  { label: 'Зимний лагерь', items: [
+    { id: 'winter-roster', path: '/winter/roster', label: 'Студенты зимы', icon: 'users', scopes: MAIN },
+    { id: 'entrance', path: '/winter/entrance', label: 'Входное тестирование', icon: 'clipboard-check', scopes: MAIN },
+    { id: 'winter-homework', path: '/winter/homework', label: 'Проверка ДЗ', icon: 'snowflake', scopes: BOTH, badge: 'winterHomework' },
+    { id: 'winter-students', path: '/winter/students', label: 'Студенты и прогресс', icon: 'graduation-cap', scopes: BOTH },
+    { id: 'winter-students', path: '/winter/students', label: 'Студенты', icon: 'graduation-cap', scopes: MENTOR, badge: 'winterHomework' },
+  ] },
   { label: 'Отдел продаж', items: [
     { id: 'sales-crm', path: '/sales/crm', label: 'CRM', icon: 'target', sales: true },
     { id: 'sales-calendar', path: '/sales/calendar', label: 'Календарь', icon: 'calendar-days', sales: true },
@@ -316,12 +323,6 @@ const NAV = [
     { id: 'calls', path: '/calls', label: 'Слоты созвонов', icon: 'calendar-plus', scopes: MAIN },
     { id: 'calls-calendar', path: '/calls/calendar', label: 'Календарь записей', icon: 'calendar-days', scopes: MAIN },
   ] },
-  { label: 'Зимний лагерь', items: [
-    { id: 'entrance', path: '/winter/entrance', label: 'Входное тестирование', icon: 'clipboard-check', scopes: MAIN },
-    { id: 'winter-homework', path: '/winter/homework', label: 'Проверка ДЗ', icon: 'snowflake', scopes: BOTH, badge: 'winterHomework' },
-    { id: 'winter-students', path: '/winter/students', label: 'Студенты и прогресс', icon: 'graduation-cap', scopes: BOTH },
-    { id: 'winter-students', path: '/winter/students', label: 'Студенты', icon: 'graduation-cap', scopes: MENTOR, badge: 'winterHomework' },
-  ] },
   { label: 'Домашние задания', items: [
     { id: 'homework', path: '/homework', label: 'Проверка ДЗ', icon: 'clipboard-check', scopes: BOTH, badge: 'homework' },
     { id: 'homework-stats', path: '/homework/stats', label: 'Аналитика проверки', icon: 'chart-column', scopes: BOTH },
@@ -330,6 +331,7 @@ const NAV = [
 ]
 
 const ROUTES = [
+  { re: /^\/winter\/roster$/, page: 'winterRoster', nav: 'winter-roster', title: 'Студенты зимы', scopes: MAIN },
   { re: /^\/sales\/crm$/, page: 'salesCrm', nav: 'sales-crm', title: 'CRM', sales: true },
   { re: /^\/sales\/calendar$/, page: 'salesCalendar', nav: 'sales-calendar', title: 'Календарь', sales: true },
   { re: /^\/sales\/stats$/, page: 'salesStats', nav: 'sales-stats', title: 'Статистика', sales: true },
