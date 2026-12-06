@@ -481,7 +481,7 @@ const PLAN = [
       'Средний и продвинутый уровни — по желанию: ДП, бэктрекинг, битовые операции',
     ] },
     { key: 'tools', weeks: [3, 4], title: 'Инструменты разработки', modules: ['git', 'sql', 'docker'] },
-    { key: 'base', monthByDirection: { ml: 2 }, weeks: [3, 4], title: 'Введение в направление', byDir: {
+    { key: 'base', monthByDirection: { ml: 2, security: 2 }, weeks: [3, 4], title: 'Введение в направление', byDir: {
       ml: ['ml-base'],
       backend: ['db', 'sysdesign'],
       security: ['sec-linux'],
