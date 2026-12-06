@@ -1128,3 +1128,37 @@ a.kpi:hover{border-color:var(--lime-line)}
 .wp-del-btn:hover{opacity:1;color:var(--red)}
 @media (max-width:1050px){.wp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){.wp-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* VIP-корона в карточке студента зимы */
+.wr-card.is-vip{border-color:rgba(255,214,10,.38)}
+.wr-head-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.badge.is-vip{background:rgba(255,214,10,.15);color:var(--lime);border:1px solid rgba(255,214,10,.38)}
+.wr-vip-btn{color:var(--text3);opacity:.65;transition:color .15s,opacity .15s,background .15s}
+.wr-vip-btn:hover{opacity:1;color:var(--lime);background:rgba(255,214,10,.1)}
+.wr-vip-btn.is-active{opacity:1;color:var(--lime);background:rgba(255,214,10,.14)}
+
+/* Записи встреч в админке (3 в ряд на ПК) */
+.wrec-admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.wrec-admin-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:16px 18px;display:flex;flex-direction:column;gap:10px;
+  transition:border-color .15s;
+}
+.wrec-admin-card:hover{border-color:rgba(91,200,245,.42)}
+.wrec-admin-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wrec-admin-date{
+  font-size:11.5px;font-weight:700;color:#9EDFFF;
+  background:rgba(91,200,245,.12);padding:3px 9px;border-radius:var(--r-pill);
+}
+.wrec-admin-actions{display:flex;align-items:center;gap:4px}
+.wrec-admin-del:hover{color:var(--red)}
+.wrec-admin-title{font-family:var(--font-syne);font-size:14.5px;font-weight:700;color:var(--text);line-height:1.35;margin:0}
+.wrec-admin-desc{font-size:13px;color:var(--text2);line-height:1.5;margin:0;white-space:pre-wrap;word-break:break-word;flex:1}
+.wrec-admin-url{
+  display:flex;align-items:center;gap:7px;padding-top:10px;border-top:1px solid var(--border);
+  font-size:12px;color:var(--text3);text-decoration:none;min-width:0;
+}
+.wrec-admin-url span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrec-admin-url:hover{color:#9EDFFF}
+@media (max-width:1050px){.wrec-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.wrec-admin-grid{grid-template-columns:minmax(0,1fr)}}

@@ -789,3 +789,98 @@ body.split-dragging .split-handle.is-winter .split-handle-grip { background: #5B
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ── Записи встреч (галерея 3 в ряд + страница видео) ──────────────────── */
+.wc-trainer-btn.is-rec .wc-trainer-badge {
+  background: rgba(196,161,255,0.16);
+  border-color: rgba(196,161,255,0.35);
+  color: #D8C2FF;
+}
+.wrec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.wrec-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color .15s, background .15s;
+}
+.wrec-card:hover {
+  border-color: var(--w-line);
+  background: var(--bg-tertiary);
+}
+.wrec-card-date {
+  align-self: flex-start;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--w-text);
+  background: var(--w-dim);
+  border: 1px solid var(--w-line);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+}
+.wrec-card-title {
+  margin: 0;
+  font-family: var(--font-syne);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.wrec-card-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  flex: 1;
+}
+.wrec-card-foot {
+  padding-top: 10px;
+  margin-top: auto;
+  border-top: 1px solid var(--border-color);
+}
+.wrec-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--w);
+  color: var(--w-ink);
+  font-family: var(--font-syne);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity .15s;
+}
+.wrec-card-btn:hover { opacity: .9; }
+.wrec-detail-desc { white-space: pre-wrap; }
+.wrec-player-wrap { margin-top: 8px; }
+.wrec-iframe-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: #000;
+}
+.wrec-iframe-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+@media (max-width: 1000px) { .wrec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px)  { .wrec-grid { grid-template-columns: minmax(0, 1fr); } }

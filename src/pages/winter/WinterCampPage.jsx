@@ -77,6 +77,13 @@ function TopBar({ direction }) {
             <small>90 задач на живой БД</small>
           </span>
         </Link>
+        <Link className="wc-trainer-btn is-rec" to="/winter-camp/recordings">
+          <span className="wc-trainer-badge">▶</span>
+          <span className="wc-trainer-meta">
+            <b>Записи встреч</b>
+            <small>Созвоны и разборы</small>
+          </span>
+        </Link>
       </nav>
     </header>
   )

@@ -1577,6 +1577,27 @@ function migrate() {
       console.log('✅ Migration 57 completed: added winter_planner_tasks')
     }).immediate()
   }
+  // Миграция 58: VIP-статус студентов зимы и записи встреч зимнего лагеря
+  if (db.pragma('user_version', { simple: true }) < 58) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 58) return
+      const cols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name)
+      if (!cols.includes('winter_vip')) db.exec('ALTER TABLE users ADD COLUMN winter_vip INTEGER NOT NULL DEFAULT 0')
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS winter_recordings (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          title       TEXT    NOT NULL,
+          description TEXT    NOT NULL DEFAULT '',
+          date        TEXT    NOT NULL DEFAULT '',
+          video_url   TEXT    NOT NULL,
+          created_at  TEXT    NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_winter_recordings_date ON winter_recordings(date DESC, id DESC);
+      `)
+      db.pragma('user_version = 58')
+      console.log('✅ Migration 58 completed: added winter_vip and winter_recordings')
+    }).immediate()
+  }
 }
 
 migrate()

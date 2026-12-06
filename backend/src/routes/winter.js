@@ -501,6 +501,7 @@ function mapRosterRow(u) {
     telegram: u.winter_telegram || '',
     summary: u.winter_summary || '',
     notes: u.winter_notes || '',
+    vip: Boolean(u.winter_vip),
   }
 }
 
@@ -509,10 +510,10 @@ router.get('/admin/roster', requireAdmin, (req, res) => {
   try {
     const rows = db.prepare(`
       SELECT id, nickname, name, avatar_url, winter_direction,
-             winter_telegram, winter_summary, winter_notes
+             winter_telegram, winter_summary, winter_notes, winter_vip
         FROM users
        WHERE is_winter_camp_2027 = 1
-       ORDER BY nickname COLLATE NOCASE
+       ORDER BY winter_vip DESC, nickname COLLATE NOCASE
     `).all()
     res.json(rows.map(mapRosterRow))
   } catch (e) {
@@ -520,22 +521,26 @@ router.get('/admin/roster', requireAdmin, (req, res) => {
   }
 })
 
-// PATCH /api/winter/admin/roster/:id — обновить Telegram, описание и заметку студента
+// PATCH /api/winter/admin/roster/:id — обновить Telegram, описание, заметку и/или VIP-статус
 router.patch('/admin/roster/:id', requireAdmin, (req, res) => {
   try {
-    const u = db.prepare('SELECT id FROM users WHERE id = ? AND is_winter_camp_2027 = 1').get(req.params.id)
+    const u = db.prepare(`
+      SELECT id, winter_telegram, winter_summary, winter_notes, winter_vip
+        FROM users WHERE id = ? AND is_winter_camp_2027 = 1
+    `).get(req.params.id)
     if (!u) return res.status(404).json({ message: 'Студент не найден' })
-    const telegram = String(req.body?.telegram ?? '').trim().slice(0, 100)
-    const summary = String(req.body?.summary ?? '').trim().slice(0, 500)
-    const notes = String(req.body?.notes ?? '').slice(0, 50000)
+    const telegram = req.body?.telegram !== undefined ? String(req.body.telegram).trim().slice(0, 100) : (u.winter_telegram || '')
+    const summary = req.body?.summary !== undefined ? String(req.body.summary).trim().slice(0, 500) : (u.winter_summary || '')
+    const notes = req.body?.notes !== undefined ? String(req.body.notes).slice(0, 50000) : (u.winter_notes || '')
+    const vip = req.body?.vip !== undefined ? (req.body.vip ? 1 : 0) : (u.winter_vip ? 1 : 0)
     db.prepare(`
       UPDATE users
-         SET winter_telegram = ?, winter_summary = ?, winter_notes = ?
+         SET winter_telegram = ?, winter_summary = ?, winter_notes = ?, winter_vip = ?
        WHERE id = ?
-    `).run(telegram, summary, notes, u.id)
+    `).run(telegram, summary, notes, vip, u.id)
     const updated = db.prepare(`
       SELECT id, nickname, name, avatar_url, winter_direction,
-             winter_telegram, winter_summary, winter_notes
+             winter_telegram, winter_summary, winter_notes, winter_vip
         FROM users WHERE id = ?
     `).get(u.id)
     res.json(mapRosterRow(updated))
@@ -614,6 +619,98 @@ router.delete('/admin/planner/:id', requireAdmin, (req, res) => {
   try {
     const info = db.prepare('DELETE FROM winter_planner_tasks WHERE id = ?').run(req.params.id)
     if (!info.changes) return res.status(404).json({ message: 'Задача не найдена' })
+    res.json({ ok: true })
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+// ── Записи встреч (студенты читают, главный админ управляет) ──────────────
+
+function mapRecordingRow(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description || '',
+    date: row.date || '',
+    videoUrl: row.video_url,
+    createdAt: row.created_at,
+  }
+}
+
+router.get('/recordings', requireWinterStudent, (req, res) => {
+  try {
+    const rows = db.prepare('SELECT * FROM winter_recordings ORDER BY date DESC, id DESC').all()
+    res.json(rows.map(mapRecordingRow))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.get('/recordings/:id', requireWinterStudent, (req, res) => {
+  try {
+    const row = db.prepare('SELECT * FROM winter_recordings WHERE id = ?').get(req.params.id)
+    if (!row) return res.status(404).json({ message: 'Запись не найдена' })
+    res.json(mapRecordingRow(row))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.get('/admin/recordings', requireAdmin, (req, res) => {
+  try {
+    const rows = db.prepare('SELECT * FROM winter_recordings ORDER BY date DESC, id DESC').all()
+    res.json(rows.map(mapRecordingRow))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.post('/admin/recordings', requireAdmin, (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 300)
+    const description = String(req.body?.description || '').trim().slice(0, 5000)
+    const date = String(req.body?.date || '').trim().slice(0, 40)
+    const videoUrl = String(req.body?.videoUrl || '').trim().slice(0, 1000)
+    if (!title) return res.status(400).json({ message: 'Укажи название встречи' })
+    if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return res.status(400).json({ message: 'Ссылка на видео должна начинаться с http:// или https://' })
+    const now = new Date().toISOString()
+    const info = db.prepare(`
+      INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(title, description, date, videoUrl, now)
+    const row = db.prepare('SELECT * FROM winter_recordings WHERE id = ?').get(info.lastInsertRowid)
+    res.status(201).json(mapRecordingRow(row))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.patch('/admin/recordings/:id', requireAdmin, (req, res) => {
+  try {
+    const row = db.prepare('SELECT * FROM winter_recordings WHERE id = ?').get(req.params.id)
+    if (!row) return res.status(404).json({ message: 'Запись не найдена' })
+    const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 300) : row.title
+    const description = req.body?.description !== undefined ? String(req.body.description).trim().slice(0, 5000) : row.description
+    const date = req.body?.date !== undefined ? String(req.body.date).trim().slice(0, 40) : row.date
+    const videoUrl = req.body?.videoUrl !== undefined ? String(req.body.videoUrl).trim().slice(0, 1000) : row.video_url
+    if (!title) return res.status(400).json({ message: 'Название не может быть пустым' })
+    if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return res.status(400).json({ message: 'Ссылка на видео должна начинаться с http:// или https://' })
+    db.prepare(`
+      UPDATE winter_recordings
+         SET title = ?, description = ?, date = ?, video_url = ?
+       WHERE id = ?
+    `).run(title, description, date, videoUrl, row.id)
+    res.json(mapRecordingRow(db.prepare('SELECT * FROM winter_recordings WHERE id = ?').get(row.id)))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.delete('/admin/recordings/:id', requireAdmin, (req, res) => {
+  try {
+    const info = db.prepare('DELETE FROM winter_recordings WHERE id = ?').run(req.params.id)
+    if (!info.changes) return res.status(404).json({ message: 'Запись не найдена' })
     res.json({ ok: true })
   } catch (e) {
     res.status(500).json({ message: e.message })

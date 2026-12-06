@@ -43,6 +43,7 @@ const WinterMathPage = lazy(() => import('./pages/winter/WinterMathPage'))
 const WinterEnglishPage = lazy(() => import('./pages/winter/WinterEnglishPage'))
 const WinterMathTheoryPage = lazy(() => import('./pages/winter/WinterMathTheoryPage'))
 const WinterMathHomeworkPage = lazy(() => import('./pages/winter/WinterMathHomeworkPage'))
+const WinterRecordingsPage = lazy(() => import('./pages/winter/WinterRecordingsPage'))
 
 const SqlTableView = lazy(() => import('./pages/trainings/SqlTableView'))
 
@@ -208,6 +209,8 @@ export default function AppShell({ user, onLogout }) {
             <Route path="/winter-camp/math/:day/theory" element={<Winter><WinterMathTheoryPage /></Winter>} />
             <Route path="/winter-camp/math/:day/homework" element={<Winter><WinterMathHomeworkPage /></Winter>} />
             <Route path="/winter-camp/english" element={<Winter><WinterEnglishPage user={user} /></Winter>} />
+            <Route path="/winter-camp/recordings" element={<Winter><WinterRecordingsPage user={user} /></Winter>} />
+            <Route path="/winter-camp/recordings/:id" element={<Winter><WinterRecordingsPage user={user} /></Winter>} />
             <Route path="/winter-camp/vacancies" element={<VacanciesPage winter />} />
             <Route path="/winter-camp/vacancies/:id" element={<VacanciesPage winter />} />
             <Route path="/announcements" element={<AnnouncementsRoute />} />

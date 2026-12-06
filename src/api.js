@@ -131,6 +131,8 @@ export const api = {
   // Зимний лагерь: свои работы и сдача задания главы (key — «<блок>:<глава>»)
   winterHomework:       ()             => req('/api/winter/homework/mine'),
   winterCalls:          ()             => req('/api/winter/calls/mine'),
+  winterRecordings:     ()             => req('/api/winter/recordings'),
+  winterRecording:      (id)           => req(`/api/winter/recordings/${encodeURIComponent(id)}`),
   submitWinterHomework: (key, payload) => req(`/api/winter/homework/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify(payload) }),
   bookSlot:     (slotId) => req(`/api/calls/slots/${slotId}/book`, { method: 'POST' }),
   cancelSlot:   (slotId) => req(`/api/calls/slots/${slotId}/book`, { method: 'DELETE' }),

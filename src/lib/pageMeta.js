@@ -20,6 +20,7 @@ const PUBLIC = {
 const SECTIONS = [
   ['/winter-camp/math', 'Математика · Winter Camp'],
   ['/winter-camp/english', 'Английский · Winter Camp'],
+  ['/winter-camp/recordings', 'Записи встреч · Winter Camp'],
   ['/winter-camp/vacancies', 'Вакансии'],
   ['/winter-camp/m/', 'Winter Camp · программа'],
   ['/winter-camp', 'Winter Camp'],

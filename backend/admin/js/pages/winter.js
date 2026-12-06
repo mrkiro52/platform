@@ -1025,12 +1025,13 @@ const WinterRosterPage = {
       const href = tgHref(s.telegram)
       const dirLabel = s.direction ? (WINTER_DIRS[s.direction] || s.direction) : null
       return `
-        <article class="wr-card" onclick="WinterRosterPage.openModal(${s.id})">
+        <article class="wr-card${s.vip ? ' is-vip' : ''}" onclick="WinterRosterPage.openModal(${s.id})">
           <div class="wr-card-head">
             ${rosterAvatarHtml(s)}
             <div class="wr-card-id">
               <div class="wr-card-login-row">
                 <span class="wr-login">${esc(s.nickname)}</span>
+                ${s.vip ? '<span class="badge is-vip">VIP</span>' : ''}
                 ${dirLabel ? `<span class="badge is-winter-dir">${esc(dirLabel)}</span>` : ''}
               </div>
               <div class="wr-card-sub">
@@ -1040,9 +1041,20 @@ const WinterRosterPage = {
                 ${s.name && s.name !== s.nickname ? `<span class="wr-realname">${esc(s.name)}</span>` : ''}
               </div>
             </div>
-            <button type="button" class="btn-icon wr-edit-btn" title="Редактировать" aria-label="Редактировать" onclick="event.stopPropagation(); WinterRosterPage.openModal(${s.id})">
-              ${icon('pencil', 15)}
-            </button>
+            <div class="wr-head-actions">
+              <button
+                type="button"
+                class="btn-icon wr-vip-btn${s.vip ? ' is-active' : ''}"
+                title="${s.vip ? 'VIP активен · нажми, чтобы снять' : 'Выдать статус VIP'}"
+                aria-label="${s.vip ? 'Снять VIP' : 'Выдать VIP'}"
+                onclick="event.stopPropagation(); WinterRosterPage.toggleVip(${s.id})"
+              >
+                ${icon('crown', 16)}
+              </button>
+              <button type="button" class="btn-icon wr-edit-btn" title="Редактировать" aria-label="Редактировать" onclick="event.stopPropagation(); WinterRosterPage.openModal(${s.id})">
+                ${icon('pencil', 15)}
+              </button>
+            </div>
           </div>
 
           <div class="wr-block">
@@ -1137,6 +1149,34 @@ const WinterRosterPage = {
       toast(err.message || 'Не удалось сохранить', 'err')
       btn.disabled = false
       btn.textContent = 'Сохранить'
+    }
+  },
+
+  async toggleVip(id) {
+    const s = WinterRosterPage.list.find(x => x.id === id)
+    if (!s) return
+    const nextVip = !s.vip
+    const ok = await confirmDialog({
+      title: nextVip ? 'Выдать статус VIP?' : 'Снять статус VIP?',
+      text: nextVip
+        ? `Студент <b>${esc(s.nickname)}</b> получит отметку VIP в списке студентов зимы.`
+        : `У студента <b>${esc(s.nickname)}</b> будет снята отметка VIP.`,
+      confirm: nextVip ? 'Выдать VIP' : 'Снять VIP',
+      danger: !nextVip,
+    })
+    if (!ok) return
+    try {
+      const updated = await api(`/api/winter/admin/roster/${id}`, {
+        method: 'PATCH',
+        body: { vip: nextVip },
+      })
+      const idx = WinterRosterPage.list.findIndex(x => x.id === id)
+      if (idx !== -1) WinterRosterPage.list[idx] = updated
+      WinterRosterPage.list.sort((a, b) => Number(b.vip) - Number(a.vip) || a.nickname.localeCompare(b.nickname, 'ru', { sensitivity: 'base' }))
+      WinterRosterPage.paint()
+      toast(nextVip ? `VIP выдан: ${s.nickname}` : `VIP снят: ${s.nickname}`)
+    } catch (err) {
+      toast(err.message || 'Не удалось изменить статус VIP', 'err')
     }
   },
 }
@@ -1337,3 +1377,168 @@ const WinterPlannerPage = {
 }
 
 PAGES.winterPlanner = WinterPlannerPage
+
+// ── Записи встреч зимнего лагеря (управление из админки) ───────────────────
+
+function formatRecDate(dateStr) {
+  if (!dateStr) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dayLabel(dateStr)
+  return dateStr
+}
+
+const WinterRecordingsPage = {
+  list: [],
+
+  async render(view, ctx) {
+    view.innerHTML = WinterRecordingsPage.head() + skeleton({ rows: 6 })
+    const list = await api('/api/winter/admin/recordings')
+    if (ctx.stale()) return
+    WinterRecordingsPage.list = list
+    view.innerHTML = WinterRecordingsPage.head() + '<div id="wrec-grid"></div>'
+    WinterRecordingsPage.paint()
+  },
+
+  head() {
+    const n = WinterRecordingsPage.list.length
+    return pageHead({
+      title: 'Записи встреч',
+      sub: n
+        ? `${fmt(n)} ${plural(n, 'запись', 'записи', 'записей')} · доступны студентам в разделе «Записи встреч»`
+        : 'Добавляй записи созвонов и разборов — они сразу появятся у студентов зимнего лагеря',
+      actions: `
+        <button class="btn btn-primary" type="button" onclick="WinterRecordingsPage.openModal()">${icon('plus', 15)}Добавить встречу</button>
+        <button class="btn-icon is-bordered" type="button" onclick="Router.reload()" title="Обновить" aria-label="Обновить">${icon('refresh-cw', 16)}</button>`,
+    })
+  },
+
+  paint() {
+    const all = WinterRecordingsPage.list
+    const headSub = $('.page-sub')
+    if (headSub) {
+      headSub.textContent = all.length
+        ? `${fmt(all.length)} ${plural(all.length, 'запись', 'записи', 'записей')} · доступны студентам в разделе «Записи встреч»`
+        : 'Добавляй записи созвонов и разборов — они сразу появятся у студентов зимнего лагеря'
+    }
+    const el = $('#wrec-grid')
+    if (!all.length) {
+      el.innerHTML = `<div class="card">${emptyState('video', 'Записей пока нет', 'Нажми «Добавить встречу», чтобы выложить первую запись для студентов')}</div>`
+      return
+    }
+    el.innerHTML = `<div class="wrec-admin-grid">${all.map(r => `
+      <article class="wrec-admin-card">
+        <div class="wrec-admin-top">
+          <span class="wrec-admin-date">${esc(formatRecDate(r.date) || 'Без даты')}</span>
+          <div class="wrec-admin-actions">
+            <button type="button" class="btn-icon" title="Редактировать" aria-label="Редактировать" onclick="WinterRecordingsPage.openModal(${r.id})">
+              ${icon('pencil', 15)}
+            </button>
+            <button type="button" class="btn-icon wrec-admin-del" title="Удалить" aria-label="Удалить" onclick="WinterRecordingsPage.remove(${r.id})">
+              ${icon('trash-2', 15)}
+            </button>
+          </div>
+        </div>
+        <h3 class="wrec-admin-title">${esc(r.title)}</h3>
+        ${r.description ? `<p class="wrec-admin-desc">${esc(r.description)}</p>` : '<p class="wr-empty">Без описания</p>'}
+        <a class="wrec-admin-url" href="${esc(r.videoUrl)}" target="_blank" rel="noopener">
+          ${icon('video', 14)}<span>${esc(r.videoUrl)}</span>
+        </a>
+      </article>`).join('')}</div>`
+  },
+
+  openModal(id = null) {
+    const item = id ? WinterRecordingsPage.list.find(x => x.id === id) : null
+    const today = mskDay()
+    Modal.open(`
+      ${modalHead(item ? 'Редактировать запись' : 'Новая запись встречи', 'Зимний лагерь · видео появится у студентов')}
+      <form id="wrec-form" onsubmit="WinterRecordingsPage.save(event, ${item ? item.id : 'null'})">
+        <div class="field">
+          <label for="wrec-title-in">Название встречи</label>
+          <input id="wrec-title-in" type="text" value="${esc(item?.title || '')}" placeholder="Например: Групповой созвон Python — разбор задач" maxlength="300" required autofocus autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="wrec-date-in">Дата встречи</label>
+          <input id="wrec-date-in" type="date" value="${esc(item ? (item.date || '') : today)}"/>
+        </div>
+        <div class="field">
+          <label for="wrec-url-in">Ссылка на видео</label>
+          <input id="wrec-url-in" type="url" value="${esc(item?.videoUrl || '')}" placeholder="https://s3.regru.cloud/kirocamp/..." maxlength="1000" required autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="wrec-desc-in">Описание</label>
+          <textarea id="wrec-desc-in" rows="4" placeholder="О чём была встреча, ключевые темы, таймкоды…" maxlength="5000">${esc(item?.description || '')}</textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Отмена</button>
+          <button type="submit" class="btn btn-primary" id="wrec-save-btn">${item ? 'Сохранить' : 'Добавить'}</button>
+        </div>
+      </form>
+    `)
+  },
+
+  async save(e, id) {
+    e.preventDefault()
+    const payload = {
+      title: $('#wrec-title-in').value.trim(),
+      date: $('#wrec-date-in').value.trim(),
+      videoUrl: $('#wrec-url-in').value.trim(),
+      description: $('#wrec-desc-in').value.trim(),
+    }
+    if (!payload.title || !payload.videoUrl) return
+
+    if (id) {
+      const ok = await confirmDialog({
+        title: 'Сохранить изменения?',
+        text: `Обновить запись «<b>${esc(payload.title)}</b>» для всех студентов зимнего лагеря?`,
+        confirm: 'Сохранить',
+      })
+      if (!ok) {
+        WinterRecordingsPage.openModal(id)
+        $('#wrec-title-in').value = payload.title
+        $('#wrec-date-in').value = payload.date
+        $('#wrec-url-in').value = payload.videoUrl
+        $('#wrec-desc-in').value = payload.description
+        return
+      }
+    }
+
+    try {
+      if (id) {
+        const updated = await api(`/api/winter/admin/recordings/${id}`, { method: 'PATCH', body: payload })
+        const idx = WinterRecordingsPage.list.findIndex(x => x.id === id)
+        if (idx !== -1) WinterRecordingsPage.list[idx] = updated
+        toast('Запись обновлена')
+      } else {
+        const created = await api('/api/winter/admin/recordings', { method: 'POST', body: payload })
+        WinterRecordingsPage.list.unshift(created)
+        toast('Запись добавлена')
+      }
+      WinterRecordingsPage.list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || b.id - a.id)
+      Modal.close()
+      WinterRecordingsPage.paint()
+    } catch (err) {
+      toast(err.message || 'Не удалось сохранить запись', 'err')
+    }
+  },
+
+  async remove(id) {
+    const item = WinterRecordingsPage.list.find(x => x.id === id)
+    if (!item) return
+    const ok = await confirmDialog({
+      title: 'Удалить запись встречи?',
+      text: `Запись «<b>${esc(item.title)}</b>» пропадёт у всех студентов зимнего лагеря.`,
+      confirm: 'Удалить',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await api(`/api/winter/admin/recordings/${id}`, { method: 'DELETE' })
+      WinterRecordingsPage.list = WinterRecordingsPage.list.filter(x => x.id !== id)
+      WinterRecordingsPage.paint()
+      toast('Запись удалена')
+    } catch (err) {
+      toast(err.message || 'Не удалось удалить запись', 'err')
+    }
+  },
+}
+
+PAGES.winterRecordings = WinterRecordingsPage

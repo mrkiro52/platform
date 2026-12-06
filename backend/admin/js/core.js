@@ -299,6 +299,7 @@ const NAV = [
   { label: 'Зимний лагерь', items: [
     { id: 'winter-planner', path: '/winter/planner', label: 'Планировщик', icon: 'list-todo', scopes: MAIN },
     { id: 'winter-roster', path: '/winter/roster', label: 'Студенты зимы', icon: 'users', scopes: MAIN },
+    { id: 'winter-recordings', path: '/winter/recordings', label: 'Записи встреч', icon: 'video', scopes: MAIN },
     { id: 'entrance', path: '/winter/entrance', label: 'Входное тестирование', icon: 'clipboard-check', scopes: MAIN },
     { id: 'winter-homework', path: '/winter/homework', label: 'Проверка ДЗ', icon: 'snowflake', scopes: MAIN, badge: 'winterHomework' },
     { id: 'winter-students', path: '/winter/students', label: 'Студенты и прогресс', icon: 'graduation-cap', scopes: MAIN },
@@ -333,6 +334,7 @@ const NAV = [
 const ROUTES = [
   { re: /^\/winter\/planner$/, page: 'winterPlanner', nav: 'winter-planner', title: 'Планировщик · зимний лагерь', scopes: MAIN },
   { re: /^\/winter\/roster$/, page: 'winterRoster', nav: 'winter-roster', title: 'Студенты зимы', scopes: MAIN },
+  { re: /^\/winter\/recordings$/, page: 'winterRecordings', nav: 'winter-recordings', title: 'Записи встреч · зимний лагерь', scopes: MAIN },
   { re: /^\/sales\/crm$/, page: 'salesCrm', nav: 'sales-crm', title: 'CRM', sales: true },
   { re: /^\/sales\/calendar$/, page: 'salesCalendar', nav: 'sales-calendar', title: 'Календарь', sales: true },
   { re: /^\/sales\/stats$/, page: 'salesStats', nav: 'sales-stats', title: 'Статистика', sales: true },
