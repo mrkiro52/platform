@@ -1558,6 +1558,25 @@ function migrate() {
       console.log('✅ Migration 56 completed: added winter student roster fields')
     }).immediate()
   }
+  // Миграция 57: личный планировщик задач зимнего лагеря (для главного админа)
+  if (db.pragma('user_version', { simple: true }) < 57) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 57) return
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS winter_planner_tasks (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          title       TEXT    NOT NULL,
+          description TEXT    NOT NULL DEFAULT '',
+          done        INTEGER NOT NULL DEFAULT 0,
+          done_at     TEXT,
+          created_at  TEXT    NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_winter_planner_done ON winter_planner_tasks(done, created_at DESC);
+      `)
+      db.pragma('user_version = 57')
+      console.log('✅ Migration 57 completed: added winter_planner_tasks')
+    }).immediate()
+  }
 }
 
 migrate()

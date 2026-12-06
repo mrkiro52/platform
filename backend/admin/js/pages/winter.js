@@ -1142,3 +1142,198 @@ const WinterRosterPage = {
 }
 
 PAGES.winterRoster = WinterRosterPage
+
+// ── Личный планировщик зимнего лагеря (3 в ряд на ПК, кружок → архив / вернуть) ──
+
+const WinterPlannerPage = {
+  list: [],
+  tab: 'active',
+
+  async render(view, ctx) {
+    view.innerHTML = WinterPlannerPage.head() + skeleton({ rows: 6 })
+    const list = await api('/api/winter/admin/planner')
+    if (ctx.stale()) return
+    WinterPlannerPage.list = list
+    const qt = ctx.query.get('tab')
+    WinterPlannerPage.tab = qt === 'archive' ? 'archive' : 'active'
+    view.innerHTML = WinterPlannerPage.head() + `
+      <div class="toolbar">
+        <span id="wp-tabs"></span>
+        <span class="spacer"></span>
+      </div>
+      <div id="wp-grid"></div>`
+    WinterPlannerPage.paint()
+  },
+
+  head() {
+    const active = WinterPlannerPage.list.filter(t => !t.done).length
+    const archived = WinterPlannerPage.list.filter(t => t.done).length
+    return pageHead({
+      title: 'Планировщик',
+      sub: WinterPlannerPage.list.length
+        ? `Активных: ${fmt(active)} · В архиве: ${fmt(archived)}`
+        : 'Личные задачи по зимнему лагерю: нажми на кружок, чтобы убрать в архив или вернуть обратно',
+      actions: `
+        <button class="btn btn-primary" type="button" onclick="WinterPlannerPage.openModal()">${icon('plus', 15)}Новая задача</button>
+        <button class="btn-icon is-bordered" type="button" onclick="Router.reload()" title="Обновить" aria-label="Обновить">${icon('refresh-cw', 16)}</button>`,
+    })
+  },
+
+  setTab(tab) {
+    WinterPlannerPage.tab = tab
+    Router.setQuery({ tab: tab === 'active' ? null : tab })
+    WinterPlannerPage.paint()
+  },
+
+  paint() {
+    const all = WinterPlannerPage.list
+    const activeCount = all.filter(t => !t.done).length
+    const archiveCount = all.filter(t => t.done).length
+    const headSub = $('.page-sub')
+    if (headSub) headSub.textContent = all.length ? `Активных: ${fmt(activeCount)} · В архиве: ${fmt(archiveCount)}` : 'Личные задачи по зимнему лагерю: нажми на кружок, чтобы убрать в архив или вернуть обратно'
+
+    $('#wp-tabs').innerHTML = seg([
+      ['active', `Активные <span class="count">${fmt(activeCount)}</span>`],
+      ['archive', `Архив <span class="count">${fmt(archiveCount)}</span>`],
+    ], WinterPlannerPage.tab, 'WinterPlannerPage.setTab')
+
+    const isArchive = WinterPlannerPage.tab === 'archive'
+    const items = all.filter(t => (isArchive ? t.done : !t.done))
+    const el = $('#wp-grid')
+    if (!items.length) {
+      el.innerHTML = `<div class="card">${emptyState(
+        isArchive ? 'archive' : 'circle-check',
+        isArchive ? 'Архив пуст' : 'Задач пока нет',
+        isArchive
+          ? 'Выполненные задачи появятся здесь — их всегда можно вернуть кликом по кружку'
+          : 'Нажми «Новая задача», чтобы добавить первую задачу в планировщик'
+      )}</div>`
+      return
+    }
+
+    el.innerHTML = `<div class="wp-grid">${items.map(t => `
+      <article class="wp-card${t.done ? ' is-done' : ''}" onclick="WinterPlannerPage.openModal(${t.id})">
+        <div class="wp-card-top">
+          <button
+            type="button"
+            class="wp-check${t.done ? ' is-done' : ''}"
+            title="${t.done ? 'Вернуть из архива' : 'Отметить выполненной и убрать в архив'}"
+            aria-label="${t.done ? 'Вернуть из архива' : 'Сделано'}"
+            onclick="event.stopPropagation(); WinterPlannerPage.toggle(${t.id})"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </button>
+          <div class="wp-body">
+            <div class="wp-title">${esc(t.title)}</div>
+            ${t.description ? `<div class="wp-desc">${esc(t.description)}</div>` : ''}
+          </div>
+        </div>
+        <div class="wp-foot">
+          <span class="wp-date">${t.done && t.doneAt ? `Сделано ${esc(stampLabel(t.doneAt))}` : esc(stampLabel(t.createdAt))}</span>
+          <button type="button" class="btn-icon wp-del-btn" title="Удалить задачу" aria-label="Удалить" onclick="event.stopPropagation(); WinterPlannerPage.remove(${t.id})">
+            ${icon('trash-2', 14)}
+          </button>
+        </div>
+      </article>`).join('')}</div>`
+  },
+
+  async toggle(id) {
+    const item = WinterPlannerPage.list.find(t => t.id === id)
+    if (!item) return
+    const nextDone = !item.done
+    try {
+      const updated = await api(`/api/winter/admin/planner/${id}`, {
+        method: 'PATCH',
+        body: { done: nextDone },
+      })
+      const idx = WinterPlannerPage.list.findIndex(t => t.id === id)
+      if (idx !== -1) WinterPlannerPage.list[idx] = updated
+      WinterPlannerPage.paint()
+      toast(nextDone ? 'Убрано в архив' : 'Возвращено из архива')
+    } catch (err) {
+      toast(err.message || 'Не удалось обновить задачу', 'err')
+    }
+  },
+
+  openModal(id = null) {
+    const item = id ? WinterPlannerPage.list.find(t => t.id === id) : null
+    Modal.open(`
+      ${modalHead(item ? 'Редактировать задачу' : 'Новая задача', 'Личный планировщик · зимний лагерь')}
+      <form id="wp-form" onsubmit="WinterPlannerPage.save(event, ${item ? item.id : 'null'})">
+        <div class="field">
+          <label for="wp-title-in">Название</label>
+          <input id="wp-title-in" type="text" value="${esc(item?.title || '')}" placeholder="Что нужно сделать?" maxlength="300" required autofocus autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="wp-desc-in">Описание</label>
+          <textarea id="wp-desc-in" rows="5" placeholder="Подробности, ссылки, чек-лист…" maxlength="5000">${esc(item?.description || '')}</textarea>
+        </div>
+        <div class="modal-actions">
+          ${item ? `<button type="button" class="btn btn-danger" style="margin-right:auto" onclick="WinterPlannerPage.remove(${item.id}, true)">Удалить</button>` : ''}
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Отмена</button>
+          <button type="submit" class="btn btn-primary" id="wp-save-btn">${item ? 'Сохранить' : 'Добавить'}</button>
+        </div>
+      </form>
+    `)
+  },
+
+  async save(e, id) {
+    e.preventDefault()
+    const title = $('#wp-title-in').value.trim()
+    const description = $('#wp-desc-in').value.trim()
+    if (!title) return
+    const btn = $('#wp-save-btn')
+    btn.disabled = true
+    btn.textContent = 'Сохраняем…'
+    try {
+      if (id) {
+        const updated = await api(`/api/winter/admin/planner/${id}`, {
+          method: 'PATCH',
+          body: { title, description },
+        })
+        const idx = WinterPlannerPage.list.findIndex(t => t.id === id)
+        if (idx !== -1) WinterPlannerPage.list[idx] = updated
+        toast('Задача обновлена')
+      } else {
+        const created = await api('/api/winter/admin/planner', {
+          method: 'POST',
+          body: { title, description },
+        })
+        WinterPlannerPage.list.unshift(created)
+        WinterPlannerPage.tab = 'active'
+        toast('Задача добавлена')
+      }
+      Modal.close()
+      WinterPlannerPage.paint()
+    } catch (err) {
+      toast(err.message || 'Не удалось сохранить задачу', 'err')
+      btn.disabled = false
+      btn.textContent = id ? 'Сохранить' : 'Добавить'
+    }
+  },
+
+  async remove(id, fromModal = false) {
+    const item = WinterPlannerPage.list.find(t => t.id === id)
+    if (!item) return
+    const ok = await confirmDialog({
+      title: 'Удалить задачу?',
+      text: esc(item.title),
+      confirm: 'Удалить',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await api(`/api/winter/admin/planner/${id}`, { method: 'DELETE' })
+      WinterPlannerPage.list = WinterPlannerPage.list.filter(t => t.id !== id)
+      if (fromModal) Modal.close()
+      WinterPlannerPage.paint()
+      toast('Задача удалена')
+    } catch (err) {
+      toast(err.message || 'Не удалось удалить задачу', 'err')
+    }
+  },
+}
+
+PAGES.winterPlanner = WinterPlannerPage

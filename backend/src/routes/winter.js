@@ -544,4 +544,80 @@ router.patch('/admin/roster/:id', requireAdmin, (req, res) => {
   }
 })
 
+// ── Личный планировщик (только главный админ) ─────────────────────────────
+
+function mapPlannerRow(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description || '',
+    done: Boolean(row.done),
+    doneAt: row.done_at || null,
+    createdAt: row.created_at,
+  }
+}
+
+router.get('/admin/planner', requireAdmin, (req, res) => {
+  try {
+    const rows = db.prepare(`
+      SELECT * FROM winter_planner_tasks
+       ORDER BY done ASC, COALESCE(done_at, created_at) DESC, id DESC
+    `).all()
+    res.json(rows.map(mapPlannerRow))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.post('/admin/planner', requireAdmin, (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 300)
+    const description = String(req.body?.description || '').trim().slice(0, 5000)
+    if (!title) return res.status(400).json({ message: 'Укажи название задачи' })
+    const now = new Date().toISOString()
+    const info = db.prepare(`
+      INSERT INTO winter_planner_tasks (title, description, done, done_at, created_at)
+      VALUES (?, ?, 0, NULL, ?)
+    `).run(title, description, now)
+    const row = db.prepare('SELECT * FROM winter_planner_tasks WHERE id = ?').get(info.lastInsertRowid)
+    res.status(201).json(mapPlannerRow(row))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.patch('/admin/planner/:id', requireAdmin, (req, res) => {
+  try {
+    const row = db.prepare('SELECT * FROM winter_planner_tasks WHERE id = ?').get(req.params.id)
+    if (!row) return res.status(404).json({ message: 'Задача не найдена' })
+    const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 300) : row.title
+    if (!title) return res.status(400).json({ message: 'Название не может быть пустым' })
+    const description = req.body?.description !== undefined ? String(req.body.description).trim().slice(0, 5000) : row.description
+    let done = row.done
+    let doneAt = row.done_at
+    if (req.body?.done !== undefined) {
+      done = req.body.done ? 1 : 0
+      doneAt = done ? new Date().toISOString() : null
+    }
+    db.prepare(`
+      UPDATE winter_planner_tasks
+         SET title = ?, description = ?, done = ?, done_at = ?
+       WHERE id = ?
+    `).run(title, description, done, doneAt, row.id)
+    res.json(mapPlannerRow(db.prepare('SELECT * FROM winter_planner_tasks WHERE id = ?').get(row.id)))
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
+router.delete('/admin/planner/:id', requireAdmin, (req, res) => {
+  try {
+    const info = db.prepare('DELETE FROM winter_planner_tasks WHERE id = ?').run(req.params.id)
+    if (!info.changes) return res.status(404).json({ message: 'Задача не найдена' })
+    res.json({ ok: true })
+  } catch (e) {
+    res.status(500).json({ message: e.message })
+  }
+})
+
 module.exports = router

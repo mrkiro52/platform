@@ -297,11 +297,11 @@ const canSee = (item) => (item.sales ? !!Session.person : item.scopes.includes(S
 
 const NAV = [
   { label: 'Зимний лагерь', items: [
+    { id: 'winter-planner', path: '/winter/planner', label: 'Планировщик', icon: 'list-todo', scopes: MAIN },
     { id: 'winter-roster', path: '/winter/roster', label: 'Студенты зимы', icon: 'users', scopes: MAIN },
     { id: 'entrance', path: '/winter/entrance', label: 'Входное тестирование', icon: 'clipboard-check', scopes: MAIN },
-    { id: 'winter-homework', path: '/winter/homework', label: 'Проверка ДЗ', icon: 'snowflake', scopes: BOTH, badge: 'winterHomework' },
-    { id: 'winter-students', path: '/winter/students', label: 'Студенты и прогресс', icon: 'graduation-cap', scopes: BOTH },
-    { id: 'winter-students', path: '/winter/students', label: 'Студенты', icon: 'graduation-cap', scopes: MENTOR, badge: 'winterHomework' },
+    { id: 'winter-homework', path: '/winter/homework', label: 'Проверка ДЗ', icon: 'snowflake', scopes: MAIN, badge: 'winterHomework' },
+    { id: 'winter-students', path: '/winter/students', label: 'Студенты и прогресс', icon: 'graduation-cap', scopes: MAIN },
   ] },
   { label: 'Отдел продаж', items: [
     { id: 'sales-crm', path: '/sales/crm', label: 'CRM', icon: 'target', sales: true },
@@ -331,6 +331,7 @@ const NAV = [
 ]
 
 const ROUTES = [
+  { re: /^\/winter\/planner$/, page: 'winterPlanner', nav: 'winter-planner', title: 'Планировщик · зимний лагерь', scopes: MAIN },
   { re: /^\/winter\/roster$/, page: 'winterRoster', nav: 'winter-roster', title: 'Студенты зимы', scopes: MAIN },
   { re: /^\/sales\/crm$/, page: 'salesCrm', nav: 'sales-crm', title: 'CRM', sales: true },
   { re: /^\/sales\/calendar$/, page: 'salesCalendar', nav: 'sales-calendar', title: 'Календарь', sales: true },
@@ -347,10 +348,10 @@ const ROUTES = [
   { re: /^\/vacancies$/, page: 'vacancies', nav: 'vacancies', title: 'Вакансии', scopes: MAIN },
   { re: /^\/calls$/, page: 'calls', nav: 'calls', title: 'Слоты созвонов', scopes: MAIN },
   { re: /^\/calls\/calendar$/, page: 'callsCalendar', nav: 'calls-calendar', title: 'Календарь записей', scopes: MAIN },
-  { re: /^\/winter\/homework$/, page: 'winterHomework', nav: 'winter-homework', title: 'Проверка ДЗ · зимний лагерь', scopes: BOTH },
-  { re: /^\/winter\/homework\/(\d+)$/, page: 'winterHomeworkItem', nav: 'winter-homework', title: 'Проверка ДЗ · зимний лагерь', scopes: WINTER, keys: ['id'] },
-  { re: /^\/winter\/students$/, page: 'winterStudents', nav: 'winter-students', title: 'Студенты · зимний лагерь', scopes: WINTER },
-  { re: /^\/winter\/students\/(\d+)$/, page: 'winterStudent', nav: 'winter-students', title: 'Студенты · зимний лагерь', scopes: WINTER, keys: ['id'] },
+  { re: /^\/winter\/homework$/, page: 'winterHomework', nav: 'winter-homework', title: 'Проверка ДЗ · зимний лагерь', scopes: MAIN },
+  { re: /^\/winter\/homework\/(\d+)$/, page: 'winterHomeworkItem', nav: 'winter-homework', title: 'Проверка ДЗ · зимний лагерь', scopes: MAIN, keys: ['id'] },
+  { re: /^\/winter\/students$/, page: 'winterStudents', nav: 'winter-students', title: 'Студенты · зимний лагерь', scopes: MAIN },
+  { re: /^\/winter\/students\/(\d+)$/, page: 'winterStudent', nav: 'winter-students', title: 'Студенты · зимний лагерь', scopes: MAIN, keys: ['id'] },
   { re: /^\/homework$/, page: 'homework', nav: 'homework', title: 'Проверка ДЗ', scopes: BOTH },
   { re: /^\/homework\/stats$/, page: 'homeworkStats', nav: 'homework-stats', title: 'Аналитика проверки', scopes: BOTH },
   { re: /^\/homework\/october$/, page: 'programHomework', nav: 'homework-october', title: 'ДЗ второго месяца', scopes: BOTH },
