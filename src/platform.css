@@ -66,6 +66,7 @@ a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
 button { font-family: var(--font-inter); cursor: pointer; border: none; outline: none; }
 img { max-width: 100%; display: block; }
+code, pre { font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
 
 /* ════════════════════════════════════════════════════════════════
    ANIMATIONS
@@ -3626,6 +3627,7 @@ body.reels-lock {
   padding: 12px 14px; margin: 0; border: none; outline: none; background: transparent;
   font-family: var(--font-mono); font-size: 13px; line-height: 1.6; color: var(--text-primary);
   white-space: pre; tab-size: 4; caret-color: #FFB870;
+  font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0;
 }
 .code-editor-input::placeholder { color: var(--text-tertiary); }
 
