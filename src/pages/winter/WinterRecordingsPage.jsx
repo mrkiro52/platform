@@ -110,8 +110,13 @@ function RecordingsGallery() {
               {rec.description && <p className="wrec-card-desc">{rec.description}</p>}
               <div className="wrec-card-foot">
                 <Link className="wrec-card-btn" to={`/winter-camp/recordings/${rec.id}`}>
-                  Перейти →
+                  Видео
                 </Link>
+                {String(rec.id) === '1' && (
+                  <Link className="wrec-card-btn is-secondary" to={`/winter-camp/recordings/${rec.id}/presentation`}>
+                    Презентация
+                  </Link>
+                )}
               </div>
             </article>
           ))}

@@ -843,6 +843,9 @@ body.split-dragging .split-handle.is-winter .split-handle-grip { background: #5B
   flex: 1;
 }
 .wrec-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-top: 10px;
   margin-top: auto;
   border-top: 1px solid var(--border-color);
@@ -860,9 +863,19 @@ body.split-dragging .split-handle.is-winter .split-handle-grip { background: #5B
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
-  transition: opacity .15s;
+  transition: opacity .15s, background .15s, border-color .15s;
 }
 .wrec-card-btn:hover { opacity: .9; }
+.wrec-card-btn.is-secondary {
+  background: var(--w-dim);
+  color: var(--w-text);
+  border: 1px solid var(--w-line);
+}
+.wrec-card-btn.is-secondary:hover {
+  opacity: 1;
+  background: rgba(91,200,245,0.22);
+  border-color: var(--w);
+}
 .wrec-detail-desc { white-space: pre-wrap; }
 .wrec-player-wrap { margin-top: 8px; }
 .wrec-iframe-wrap {

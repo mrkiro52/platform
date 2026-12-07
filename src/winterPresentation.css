@@ -1,0 +1,742 @@
+/* Полноэкранный режим презентации внутри доступного пространства .pages-wrap */
+body.wpres-lock {
+  overflow: hidden;
+}
+body.wpres-lock .pages-wrap {
+  padding: 0;
+}
+
+.wpres-root {
+  --bg: #140f0a;
+  --bg-2: #1b140d;
+  --bg-soft: #211910;
+  --bg-card: #24190f;
+  --line: rgba(243, 234, 217, 0.10);
+  --line-strong: rgba(243, 234, 217, 0.18);
+  --text: #f5ecdc;
+  --text-dim: #b8a88d;
+  --text-faint: #7d6f5b;
+  --amber: #f2a93b;
+  --amber-soft: #f7c877;
+  --clay: #d9722e;
+  --green-ok: #92a878;
+  --red-x: #c9603f;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --display: 'Unbounded', sans-serif;
+  --body: 'Manrope', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+}
+
+@media (max-width: 768px) {
+  .wpres-root {
+    height: calc(100dvh - var(--topbar-height));
+  }
+}
+
+.wpres-root ::selection {
+  background: var(--amber);
+  color: #1b140d;
+}
+
+.wpres-deck {
+  height: 100%;
+  width: 100%;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+.wpres-deck::-webkit-scrollbar,
+.wpres-root .slide-inner::-webkit-scrollbar,
+.wpres-root .toc-list::-webkit-scrollbar,
+.wpres-root .code::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.wpres-deck::-webkit-scrollbar-track,
+.wpres-root .slide-inner::-webkit-scrollbar-track,
+.wpres-root .toc-list::-webkit-scrollbar-track,
+.wpres-root .code::-webkit-scrollbar-track {
+  background: transparent;
+}
+.wpres-deck::-webkit-scrollbar-thumb,
+.wpres-root .slide-inner::-webkit-scrollbar-thumb,
+.wpres-root .toc-list::-webkit-scrollbar-thumb,
+.wpres-root .code::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 4px;
+}
+
+.wpres-back {
+  position: absolute;
+  top: 3.4vh;
+  left: 7vw;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(20, 15, 10, 0.72);
+  backdrop-filter: blur(8px);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: border-color .2s, color .2s;
+}
+.wpres-back:hover {
+  border-color: var(--amber);
+  color: var(--amber-soft);
+}
+
+.wpres-root .slide {
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 7.5vh 7vw 7.5vh 7vw;
+  background:
+    radial-gradient(1100px 600px at 88% -8%, rgba(242, 169, 59, 0.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 108%, rgba(217, 114, 46, 0.07), transparent 55%),
+    var(--bg);
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+
+.wpres-root .slide-inner {
+  max-height: 100%;
+  overflow: auto;
+  padding-right: 4px;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+.wpres-root .brandmark {
+  position: absolute;
+  top: 4vh;
+  right: 7vw;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+}
+.wpres-root .brandmark .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.wpres-root .folio {
+  position: absolute;
+  left: 7vw;
+  bottom: 3.6vh;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-faint);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  z-index: 3;
+}
+.wpres-root .folio .n { color: var(--amber-soft); }
+.wpres-root .folio .sep { color: var(--line-strong); }
+
+/* Global HUD */
+.wpres-root .hud-bar {
+  position: absolute;
+  right: 7vw;
+  bottom: 3.1vh;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wpres-root .hud-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(20, 15, 10, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line-strong);
+  border-radius: 30px;
+  padding: 7px 14px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.wpres-root .hud-track {
+  width: 110px;
+  height: 4px;
+  background: var(--line-strong);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.wpres-root .hud-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--amber), var(--clay));
+  border-radius: 3px;
+  transition: width .25s ease;
+}
+.wpres-root .hud-label {
+  color: var(--amber-soft);
+  white-space: nowrap;
+}
+
+.wpres-root .navbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(20, 15, 10, 0.72);
+  backdrop-filter: blur(8px);
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color .2s, color .2s, transform .15s;
+  font-family: var(--mono);
+  font-size: 15px;
+}
+.wpres-root .navbtn:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+  transform: translateY(-1px);
+}
+
+/* Drawer / TOC */
+.wpres-root .toc-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 7, 4, 0.75);
+  backdrop-filter: blur(6px);
+  z-index: 100;
+  display: none;
+  justify-content: flex-end;
+}
+.wpres-root .toc-backdrop.open {
+  display: flex;
+}
+.wpres-root .toc-panel {
+  width: min(520px, 92%);
+  height: 100%;
+  background: var(--bg-2);
+  border-left: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px 20px;
+}
+.wpres-root .toc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.wpres-root .toc-head h3 {
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--amber-soft);
+}
+.wpres-root .toc-close {
+  background: none;
+  border: 1px solid var(--line-strong);
+  color: var(--text-dim);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+}
+.wpres-root .toc-close:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.wpres-root .toc-search {
+  width: 100%;
+  background: var(--bg-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 13.5px;
+  outline: none;
+  margin-bottom: 10px;
+}
+.wpres-root .toc-search:focus {
+  border-color: var(--amber);
+}
+.wpres-root .toc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.wpres-root .toc-fbtn {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.wpres-root .toc-fbtn.active,
+.wpres-root .toc-fbtn:hover {
+  border-color: var(--amber);
+  color: var(--amber-soft);
+}
+.wpres-root .toc-list {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.wpres-root .toc-sec {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+  letter-spacing: .03em;
+  padding: 12px 0 6px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+}
+.wpres-root .toc-sec:hover {
+  color: var(--amber-soft);
+}
+.wpres-root .toc-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-dim);
+  border-bottom: 1px solid rgba(243, 234, 217, 0.04);
+}
+.wpres-root .toc-item:hover {
+  background: var(--bg-card);
+  color: var(--text);
+}
+.wpres-root .toc-item .qn {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--amber-soft);
+  flex: none;
+}
+.wpres-root .toc-item .qt {
+  flex: 1;
+  line-height: 1.35;
+}
+.wpres-root .toc-item .qd {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+  flex: none;
+}
+
+.wpres-root .kicker {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--amber-soft);
+  letter-spacing: .02em;
+  margin-bottom: 1.1vh;
+}
+.wpres-root h1.title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(30px, 4.2vw, 68px);
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+}
+.wpres-root h2.heading {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(22px, 2.5vw, 38px);
+  line-height: 1.14;
+  letter-spacing: -0.005em;
+  max-width: 32ch;
+}
+.wpres-root p.lede {
+  font-size: clamp(14px, 1.08vw, 17.5px);
+  color: var(--text-dim);
+  line-height: 1.55;
+  max-width: 66ch;
+  margin-top: 1.2vh;
+}
+.wpres-root p.lede b {
+  color: var(--text);
+}
+.wpres-root code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: rgba(242, 169, 59, 0.10);
+  color: var(--amber-soft);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+/* Question slide */
+.wpres-root .slide.qslide {
+  background:
+    radial-gradient(950px 560px at 85% 18%, rgba(242, 169, 59, 0.13), transparent 62%),
+    radial-gradient(700px 420px at 10% 95%, rgba(217, 114, 46, 0.08), transparent 58%),
+    var(--bg-2);
+}
+.wpres-root .q-watermark {
+  position: absolute;
+  right: 6vw;
+  top: 6vh;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(80px, 13vw, 180px);
+  color: rgba(242, 169, 59, 0.055);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+.wpres-root .q-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1.6vh;
+  flex-wrap: wrap;
+}
+.wpres-root .diff-pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: .03em;
+}
+.wpres-root .diff-jr { color: var(--green-ok); border: 1px solid rgba(146, 168, 120, .45); background: rgba(146, 168, 120, .08); }
+.wpres-root .diff-mid { color: var(--amber-soft); border: 1px solid rgba(242, 169, 59, .45); background: rgba(242, 169, 59, .08); }
+.wpres-root .diff-midp { color: var(--clay); border: 1px solid rgba(217, 114, 46, .5); background: rgba(217, 114, 46, .10); }
+.wpres-root .diff-sr { color: var(--red-x); border: 1px solid rgba(201, 96, 63, .55); background: rgba(201, 96, 63, .10); }
+
+.wpres-root h2.q-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(22px, 2.9vw, 44px);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  max-width: 28ch;
+  color: var(--text);
+}
+.wpres-root .q-code-wrap { margin-top: 2.2vh; max-width: 740px; }
+.wpres-root .q-hints { margin-top: 2.4vh; max-width: 680px; }
+.wpres-root .q-hints-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: 6px;
+}
+.wpres-root .q-cue {
+  margin-top: 3vh;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgba(33, 25, 16, 0.55);
+}
+
+.wpres-root .row { display: flex; gap: 3.6vw; align-items: flex-start; }
+.wpres-root .col { flex: 1; min-width: 0; }
+.wpres-root .col-wide { flex: 1.18; }
+.wpres-root .content-top { margin-bottom: 1.8vh; }
+
+.wpres-root .grid { display: grid; gap: 12px; margin-top: 2vh; }
+.wpres-root .grid-2 { grid-template-columns: repeat(2, 1fr); }
+.wpres-root .grid-3 { grid-template-columns: repeat(3, 1fr); }
+.wpres-root .grid-4 { grid-template-columns: repeat(4, 1fr); }
+.wpres-root .grid-5 { grid-template-columns: repeat(5, 1fr); }
+
+.wpres-root .card {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 17px;
+}
+.wpres-root .card h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--amber-soft);
+  margin-bottom: 6px;
+}
+.wpres-root .card p {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.48;
+}
+
+.wpres-root .code {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 13px 17px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.54;
+  color: var(--text);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wpres-root .code.sm {
+  font-size: 12px;
+  line-height: 1.46;
+  padding: 11px 15px;
+}
+.wpres-root .code-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-bottom: 6px;
+  letter-spacing: .02em;
+}
+.wpres-root .out {
+  margin-top: 8px;
+  border-left: 2px solid var(--line-strong);
+  padding: 6px 0 6px 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text-faint);
+  white-space: pre-wrap;
+}
+.wpres-root .kw { color: var(--amber-soft); }
+.wpres-root .str { color: var(--green-ok); }
+.wpres-root .com { color: var(--text-faint); font-style: italic; }
+.wpres-root .num { color: var(--clay); }
+.wpres-root .fn { color: #e8c98a; }
+
+.wpres-root table.cmp {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1.4vh;
+  font-size: 13px;
+}
+.wpres-root table.cmp th {
+  text-align: left;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--amber-soft);
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.wpres-root table.cmp td {
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-dim);
+  vertical-align: top;
+  line-height: 1.42;
+}
+.wpres-root table.cmp tr td:first-child { color: var(--text); }
+.wpres-root table.cmp.firstmono tr td:first-child { font-family: var(--mono); font-size: 12px; }
+.wpres-root .ok { color: var(--green-ok) !important; }
+.wpres-root .no { color: var(--red-x) !important; }
+.wpres-root .mid { color: var(--amber-soft) !important; }
+
+.wpres-root ul.plain { margin-top: 1.2vh; }
+.wpres-root ul.plain li {
+  list-style: none;
+  display: flex;
+  gap: 11px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.8px;
+  color: var(--text-dim);
+  align-items: baseline;
+  line-height: 1.48;
+}
+.wpres-root ul.plain li:last-child { border-bottom: none; }
+.wpres-root ul.plain li .mk {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex: none;
+  transform: translateY(-3px);
+}
+.wpres-root ul.plain li b { color: var(--text); font-weight: 600; }
+
+.wpres-root .callout {
+  border-left: 3px solid var(--amber);
+  background: var(--bg-card);
+  padding: 10px 16px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin-top: 1.8vh;
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  max-width: 96ch;
+}
+.wpres-root .callout b { color: var(--amber-soft); }
+.wpres-root .callout-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--amber);
+  letter-spacing: .03em;
+  display: block;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+.wpres-root .callout.red { border-left-color: var(--red-x); }
+.wpres-root .callout.red .callout-label { color: var(--red-x); }
+.wpres-root .callout.green { border-left-color: var(--green-ok); }
+.wpres-root .callout.green .callout-label { color: var(--green-ok); }
+
+.wpres-root .title-slide { align-items: flex-start; }
+.wpres-root .title-badge {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-dim);
+  border: 1px solid var(--line-strong);
+  border-radius: 30px;
+  padding: 7px 16px;
+  margin-bottom: 3vh;
+}
+.wpres-root .title-badge span { color: var(--amber); }
+.wpres-root .glyphrow {
+  position: absolute;
+  right: 6vw;
+  bottom: 9vh;
+  display: flex;
+  gap: 14px;
+  opacity: .9;
+}
+.wpres-root .glyph {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--amber-soft);
+  animation: wpres-drift 7s ease-in-out infinite;
+}
+.wpres-root .glyph:nth-child(2) { animation-delay: .9s; }
+.wpres-root .glyph:nth-child(3) { animation-delay: 1.8s; }
+@keyframes wpres-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wpres-root .glyph { animation: none; }
+}
+
+.wpres-root .slide.section {
+  background: radial-gradient(1200px 700px at 50% 120%, rgba(242, 169, 59, 0.09), transparent 60%), var(--bg-2);
+  align-items: flex-start;
+}
+.wpres-root .section .idx {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--amber-soft);
+  margin-bottom: 1.8vh;
+}
+.wpres-root .section ul.topics {
+  margin-top: 3vh;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px 40px;
+  max-width: 900px;
+}
+.wpres-root .section ul.topics li {
+  list-style: none;
+  font-size: 14px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  display: flex;
+  gap: 10px;
+}
+.wpres-root .section ul.topics li::before {
+  content: "\2192";
+  color: var(--amber);
+}
+
+.wpres-root .slide.closing {
+  align-items: flex-start;
+  justify-content: center;
+}
+.wpres-root .closing h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(32px, 4.4vw, 66px);
+  line-height: 1.08;
+}
+
+@media (max-width: 1000px) {
+  .wpres-root .grid-5,
+  .wpres-root .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .wpres-root .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .wpres-root .grid-2 { grid-template-columns: 1fr; }
+  .wpres-root .row { flex-direction: column; gap: 2vh; }
+  .wpres-root .section ul.topics { grid-template-columns: 1fr; }
+  .wpres-root .hud-progress { display: none; }
+}
+
+@media (max-width: 640px) {
+  .wpres-back { top: 2vh; left: 5vw; font-size: 11px; padding: 5px 11px; }
+  .wpres-root .brandmark { display: none; }
+  .wpres-root .slide { padding: 6.5vh 5vw 8vh 5vw; }
+  .wpres-root .folio { left: 5vw; }
+  .wpres-root .hud-bar { right: 5vw; }
+}
+
+@media (max-height: 820px) {
+  .wpres-root .slide { padding: 6.8vh 6vw 8.2vh 6vw; }
+  .wpres-root .kicker { margin-bottom: .6vh; font-size: 11.5px; }
+  .wpres-root h2.heading { font-size: clamp(20px, 2.2vw, 32px); }
+  .wpres-root h2.q-title { font-size: clamp(20px, 2.6vw, 36px); }
+  .wpres-root p.lede { font-size: 13.2px; margin-top: .8vh; }
+  .wpres-root .content-top { margin-bottom: 1.2vh; }
+  .wpres-root ul.plain { margin-top: .7vh; }
+  .wpres-root ul.plain li { padding: 4px 0; font-size: 12.6px; }
+  .wpres-root .card { padding: 10px 13px; }
+  .wpres-root .card p { font-size: 12px; }
+  .wpres-root .callout { padding: 7px 13px; margin-top: 1.1vh; font-size: 12px; }
+  .wpres-root .code { font-size: 11.8px; padding: 10px 14px; }
+  .wpres-root .code.sm { font-size: 11px; line-height: 1.38; padding: 8px 12px; }
+  .wpres-root table.cmp { margin-top: 1vh; font-size: 12px; }
+  .wpres-root table.cmp td,
+  .wpres-root table.cmp th { padding: 5px 9px; }
+}
