@@ -7,6 +7,7 @@ const SqlLikbez = lazy(() => import('./likebezy/SqlLikbez'))
 const MlLikbez = lazy(() => import('./likebezy/MlLikbez'))
 const PythonLikbez = lazy(() => import('./likebezy/PythonLikbez'))
 const PythonOopLikbez = lazy(() => import('./likebezy/PythonOopLikbez'))
+const PythonTimeLikbez = lazy(() => import('./likebezy/PythonTimeLikbez'))
 const ItCareer2026Likbez = lazy(() => import('./likebezy/ItCareer2026Likbez'))
 const BackendInterviewLikbez = lazy(() => import('./likebezy/BackendInterviewLikbez'))
 const AvitoMlTestLikbez = lazy(() => import('./likebezy/AvitoMlTestLikbez'))
@@ -84,6 +85,18 @@ const LIKEBEZY = [
     questions: 20,
     topics: ['Классы и объекты', 'Наследование', 'Инкапсуляция', 'Dunder-методы', 'SOLID', 'Паттерны проектирования'],
     component: PythonOopLikbez,
+  },
+  {
+    id: 'python-time',
+    title: 'Модуль time в Python',
+    subtitle: 'Все виды часов: time, perf_counter, monotonic, process_time, thread_time и *_ns() — отличия и когда какой выбрать',
+    tag: 'Python',
+    level: 'База → Production',
+    time: '~35 мин',
+    chapters: 11,
+    questions: 10,
+    topics: ['time.time()', 'perf_counter / _ns', 'monotonic / _ns', 'process_time / _ns', 'thread_time / _ns', 'float vs int (ns)'],
+    component: PythonTimeLikbez,
   },
   {
     id: 'pandas',
