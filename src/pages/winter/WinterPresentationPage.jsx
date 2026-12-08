@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { api } from '../../api'
 import deckHtml from '../../data/winter/pythonTop100Deck.html?raw'
+import advancedDeckHtml from '../../data/winter/pythonAdvancedInterview.html?raw'
 import { PYTHON_TOP100_TOC } from '../../data/winter/pythonTop100Toc'
 import '../../winterPresentation.css'
 
@@ -325,8 +327,44 @@ function PresentationDeck() {
   )
 }
 
+function AdvancedPresentationDeck() {
+  useEffect(() => {
+    document.body.classList.add('wpres-lock')
+    return () => { document.body.classList.remove('wpres-lock') }
+  }, [])
+
+  return (
+    <div className="wpres-root">
+      <Link className="wpres-back" to="/winter-camp/recordings">
+        ← Все записи
+      </Link>
+      <iframe
+        srcDoc={advancedDeckHtml}
+        title="Продвинутые вопросы с собеседований Python"
+        style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
+      />
+    </div>
+  )
+}
+
 export default function WinterPresentationPage({ user }) {
   const { id } = useParams()
+  const [kind, setKind] = useState(() => (String(id) === '1' ? 'top100' : String(id) === '2' ? 'advanced' : 'checking'))
+
+  useEffect(() => {
+    if (String(id) === '1') { setKind('top100'); return }
+    if (String(id) === '2') { setKind('advanced'); return }
+    let alive = true
+    setKind('checking')
+    api.winterRecording(id)
+      .then((rec) => {
+        if (!alive) return
+        if (String(rec?.videoUrl || '').includes('part1.mp4')) setKind('advanced')
+        else setKind('none')
+      })
+      .catch(() => { if (alive) setKind('none') })
+    return () => { alive = false }
+  }, [id])
 
   if (!user?.isWinterCamp2027) {
     return (
@@ -340,16 +378,24 @@ export default function WinterPresentationPage({ user }) {
     )
   }
 
-  if (String(id) !== '1') {
+  if (kind === 'checking') {
     return (
       <section className="page active prg-page is-winter wrec-page">
         <Link className="prg-back" to="/winter-camp/recordings">← Все записи встреч</Link>
-        <div className="prg-section">
-          <p className="prg-empty">Презентация для этой записи не найдена.</p>
-        </div>
+        <div className="prg-section"><p className="prg-loading">Загружаем презентацию…</p></div>
       </section>
     )
   }
 
-  return <PresentationDeck />
+  if (kind === 'top100') return <PresentationDeck />
+  if (kind === 'advanced') return <AdvancedPresentationDeck />
+
+  return (
+    <section className="page active prg-page is-winter wrec-page">
+      <Link className="prg-back" to="/winter-camp/recordings">← Все записи встреч</Link>
+      <div className="prg-section">
+        <p className="prg-empty">Презентация для этой записи не найдена.</p>
+      </div>
+    </section>
+  )
 }

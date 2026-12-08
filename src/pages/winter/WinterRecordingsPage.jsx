@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import VideoPlayer from '../../components/VideoPlayer'
+import MultiPartVideo from '../../components/MultiPartVideo'
 import { humanDate } from '../../data/winter/schedule'
 import '../../winter.css'
 
@@ -14,6 +15,20 @@ function formatDate(dateStr) {
 function youtubeEmbedUrl(url) {
   const m = String(url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/))([A-Za-z0-9_-]{11})/)
   return m ? `https://www.youtube.com/embed/${m[1]}` : null
+}
+
+function parseVideoUrls(rec) {
+  if (!rec) return []
+  if (Array.isArray(rec.videoUrls) && rec.videoUrls.length) return rec.videoUrls
+  return String(rec.videoUrl || '')
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean)
+}
+
+function hasPresentation(rec) {
+  if (!rec) return false
+  return String(rec.id) === '1' || String(rec.id) === '2' || String(rec.videoUrl || '').includes('part1.mp4')
 }
 
 function RecordingDetail({ id }) {
@@ -32,7 +47,8 @@ function RecordingDetail({ id }) {
     return () => { alive = false }
   }, [id])
 
-  const yt = rec ? youtubeEmbedUrl(rec.videoUrl) : null
+  const urls = parseVideoUrls(rec)
+  const yt = urls.length === 1 ? youtubeEmbedUrl(urls[0]) : null
 
   return (
     <section className="page active prg-page is-winter wrec-page">
@@ -48,6 +64,13 @@ function RecordingDetail({ id }) {
             {rec.date && <span className="prg-tag">{formatDate(rec.date)}</span>}
             <h1 className="prg-title">{rec.title}</h1>
             {rec.description && <p className="prg-lead wrec-detail-desc">{rec.description}</p>}
+            {hasPresentation(rec) && (
+              <div className="prg-hero-meta" style={{ marginTop: 14 }}>
+                <Link className="wrec-card-btn is-secondary" to={`/winter-camp/recordings/${rec.id}/presentation`}>
+                  Открыть презентацию
+                </Link>
+              </div>
+            )}
           </div>
 
           <div className="wrec-player-wrap">
@@ -60,8 +83,10 @@ function RecordingDetail({ id }) {
                   allowFullScreen
                 />
               </div>
+            ) : urls.length > 1 ? (
+              <MultiPartVideo parts={urls} theme="winter" />
             ) : (
-              <VideoPlayer src={rec.videoUrl} />
+              <VideoPlayer src={urls[0] || ''} />
             )}
           </div>
         </>
@@ -112,7 +137,7 @@ function RecordingsGallery() {
                 <Link className="wrec-card-btn" to={`/winter-camp/recordings/${rec.id}`}>
                   Видео
                 </Link>
-                {String(rec.id) === '1' && (
+                {hasPresentation(rec) && (
                   <Link className="wrec-card-btn is-secondary" to={`/winter-camp/recordings/${rec.id}/presentation`}>
                     Презентация
                   </Link>

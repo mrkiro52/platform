@@ -1,10 +1,19 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { track } from '../lib/analytics'
 
+const PLAYER_PLAY_EVENT = 'kiro:video-play'
+
 export default function VideoPlayer({ src }) {
   const videoRef = useRef(null)
   const progressRef = useRef(null)
+  const containerRef = useRef(null)
+  const controlsTimeoutRef = useRef(null)
+  const wasPausedRef = useRef(false)
+  const draggingRef = useRef(false)
+  const seekPendingRef = useRef(false)
+
   const [playing, setPlaying] = useState(false)
+  const [buffering, setBuffering] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [speed, setSpeed] = useState(1)
@@ -16,28 +25,72 @@ export default function VideoPlayer({ src }) {
   const [dragging, setDragging] = useState(false)
   const [dragProgress, setDragProgress] = useState(0)
   const [showControls, setShowControls] = useState(true)
-  const containerRef = useRef(null)
-  const wasPausedRef = useRef(false)
-  const controlsTimeoutRef = useRef(null)
 
   const SPEEDS = [0.5, 1, 1.5, 2]
+
+  // При смене src или размонтировании (например, переключении табов 1-4 в MultiPartVideo)
+  // принудительно останавливаем видео, очищаем src и вызываем load() — это немедленно
+  // обрывает активный HTTP-запрос браузера и освобождает канал для следующей части.
+  useEffect(() => {
+    const v = videoRef.current
+    setPlaying(false)
+    setBuffering(false)
+    setCurrentTime(0)
+    setDuration(0)
+    setBuffered(0)
+    return () => {
+      if (!v) return
+      try {
+        v.pause()
+        v.removeAttribute('src')
+        v.load()
+      } catch { /* ignore */ }
+    }
+  }, [src])
+
+  // Если на странице запустился другой плеер — ставим этот на паузу
+  useEffect(() => {
+    const onOtherPlay = (e) => {
+      const v = videoRef.current
+      if (v && e.detail !== v && !v.paused) {
+        v.pause()
+        setPlaying(false)
+      }
+    }
+    window.addEventListener(PLAYER_PLAY_EVENT, onOtherPlay)
+    return () => window.removeEventListener(PLAYER_PLAY_EVENT, onOtherPlay)
+  }, [])
+
+  const safePlay = useCallback((v) => {
+    if (!v) return
+    window.dispatchEvent(new CustomEvent(PLAYER_PLAY_EVENT, { detail: v }))
+    const p = v.play()
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => { setPlaying(!v.paused) })
+    }
+  }, [])
 
   const toggleFullscreen = useCallback(() => {
     const el = containerRef.current
     if (!el) return
     if (!document.fullscreenElement) {
-      el.requestFullscreen()
+      el.requestFullscreen?.().catch?.(() => {})
     } else {
-      document.exitFullscreen()
+      document.exitFullscreen?.().catch?.(() => {})
     }
   }, [])
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current
     if (!v) return
-    if (v.paused) { v.play(); setPlaying(true) }
-    else { v.pause(); setPlaying(false) }
-  }, [])
+    if (v.paused) {
+      setPlaying(true)
+      safePlay(v)
+    } else {
+      v.pause()
+      setPlaying(false)
+    }
+  }, [safePlay])
 
   const setPlaybackSpeed = useCallback((s) => {
     const v = videoRef.current
@@ -50,39 +103,48 @@ export default function VideoPlayer({ src }) {
     const bar = progressRef.current
     if (!bar) return 0
     const rect = bar.getBoundingClientRect()
+    if (!rect.width) return 0
     return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
   }
 
-  const handleProgressMouseDown = useCallback((e) => {
+  const commitSeek = useCallback((ratio) => {
     const v = videoRef.current
-    if (!v || !v.duration) return
+    if (!v || !v.duration || !isFinite(v.duration)) return
+    const target = ratio * v.duration
+    seekPendingRef.current = true
+    setCurrentTime(target)
+    setBuffering(true)
+    v.currentTime = target
+    if (!wasPausedRef.current) {
+      setPlaying(true)
+      safePlay(v)
+    }
+  }, [safePlay])
+
+  const handleProgressPointerDown = useCallback((e) => {
+    const v = videoRef.current
+    if (!v || !v.duration || !isFinite(v.duration)) return
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
     wasPausedRef.current = v.paused
     if (!v.paused) v.pause()
+    draggingRef.current = true
     setDragging(true)
     setDragProgress(getRatio(e.clientX) * 100)
   }, [])
 
-  useEffect(() => {
-    const onMouseMove = (e) => {
-      if (!dragging) return
-      setDragProgress(getRatio(e.clientX) * 100)
-    }
-    const onMouseUp = (e) => {
-      if (!dragging) return
-      const v = videoRef.current
-      if (v && v.duration) {
-        v.currentTime = getRatio(e.clientX) * v.duration
-      }
-      setDragging(false)
-      if (!wasPausedRef.current && v) { v.play(); setPlaying(true) }
-    }
-    document.addEventListener('mousemove', onMouseMove)
-    document.addEventListener('mouseup', onMouseUp)
-    return () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      document.removeEventListener('mouseup', onMouseUp)
-    }
-  }, [dragging])
+  const handleProgressPointerMove = useCallback((e) => {
+    if (!draggingRef.current) return
+    setDragProgress(getRatio(e.clientX) * 100)
+  }, [])
+
+  const handleProgressPointerUp = useCallback((e) => {
+    if (!draggingRef.current) return
+    e.currentTarget.releasePointerCapture?.(e.pointerId)
+    draggingRef.current = false
+    setDragging(false)
+    commitSeek(getRatio(e.clientX))
+  }, [commitSeek])
 
   const handleVolumeChange = useCallback((e) => {
     const v = videoRef.current
@@ -102,34 +164,119 @@ export default function VideoPlayer({ src }) {
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
-    const onTime = () => setCurrentTime(v.currentTime)
-    const onMeta = () => setDuration(v.duration)
-    const onEnded = () => setPlaying(false)
-    // Для дашборда: какие видео запускают — один раз на открытие плеера
+
     let counted = false
-    const onPlay = () => {
-      if (counted) return
-      counted = true
-      track('video_play', { video: decodeURIComponent(String(v.currentSrc || '').split('/').pop().split('?')[0]).slice(0, 80) })
+    let stallTimer = null
+
+    const clearStallTimer = () => {
+      if (stallTimer) { clearTimeout(stallTimer); stallTimer = null }
     }
-    const onProgress = () => {
-      if (v.buffered.length > 0) {
-        setBuffered((v.buffered.end(v.buffered.length - 1) / v.duration) * 100)
+
+    const updateBuffered = () => {
+      if (!v.duration || !isFinite(v.duration) || v.buffered.length === 0) return
+      // Показываем край буфера для текущего диапазона воспроизведения (корректно после перемотки)
+      const t = v.currentTime
+      let end = v.buffered.end(v.buffered.length - 1)
+      for (let i = 0; i < v.buffered.length; i++) {
+        if (v.buffered.start(i) <= t + 0.5 && v.buffered.end(i) >= t) {
+          end = v.buffered.end(i)
+          break
+        }
+      }
+      setBuffered(Math.min(100, (end / v.duration) * 100))
+    }
+
+    const onTime = () => {
+      if (!draggingRef.current) setCurrentTime(v.currentTime)
+      updateBuffered()
+    }
+    const onMeta = () => {
+      if (isFinite(v.duration)) setDuration(v.duration)
+      v.playbackRate = speed
+      updateBuffered()
+    }
+    const onPlay = () => {
+      setPlaying(true)
+      if (!counted) {
+        counted = true
+        track('video_play', { video: decodeURIComponent(String(v.currentSrc || src || '').split('/').pop().split('?')[0]).slice(0, 80) })
       }
     }
+    const onPlaying = () => {
+      clearStallTimer()
+      seekPendingRef.current = false
+      setPlaying(true)
+      setBuffering(false)
+    }
+    const onPause = () => {
+      clearStallTimer()
+      if (!draggingRef.current) setPlaying(false)
+    }
+    const onEnded = () => {
+      clearStallTimer()
+      setPlaying(false)
+      setBuffering(false)
+    }
+    const onWaiting = () => {
+      setBuffering(true)
+      // Если range-запрос завис на сервере >8 сек, мягко переподключаемся с текущей позиции
+      clearStallTimer()
+      if (!v.paused && v.readyState < 3) {
+        stallTimer = setTimeout(() => {
+          if (v.paused || v.readyState >= 3 || !v.src) return
+          const resumeAt = v.currentTime
+          try {
+            v.currentTime = Math.max(0, resumeAt - 0.05)
+            safePlay(v)
+          } catch { /* ignore */ }
+        }, 8000)
+      }
+    }
+    const onSeeking = () => {
+      setBuffering(true)
+    }
+    const onSeeked = () => {
+      seekPendingRef.current = false
+      if (v.readyState >= 3 || v.paused) setBuffering(false)
+      updateBuffered()
+    }
+    const onCanPlay = () => {
+      clearStallTimer()
+      if (!seekPendingRef.current) setBuffering(false)
+      updateBuffered()
+    }
+
     v.addEventListener('timeupdate', onTime)
     v.addEventListener('loadedmetadata', onMeta)
-    v.addEventListener('ended', onEnded)
-    v.addEventListener('progress', onProgress)
+    v.addEventListener('durationchange', onMeta)
     v.addEventListener('play', onPlay)
+    v.addEventListener('playing', onPlaying)
+    v.addEventListener('pause', onPause)
+    v.addEventListener('ended', onEnded)
+    v.addEventListener('progress', updateBuffered)
+    v.addEventListener('waiting', onWaiting)
+    v.addEventListener('stalled', onWaiting)
+    v.addEventListener('seeking', onSeeking)
+    v.addEventListener('seeked', onSeeked)
+    v.addEventListener('canplay', onCanPlay)
+
     return () => {
-      v.removeEventListener('play', onPlay)
+      clearStallTimer()
       v.removeEventListener('timeupdate', onTime)
       v.removeEventListener('loadedmetadata', onMeta)
+      v.removeEventListener('durationchange', onMeta)
+      v.removeEventListener('play', onPlay)
+      v.removeEventListener('playing', onPlaying)
+      v.removeEventListener('pause', onPause)
       v.removeEventListener('ended', onEnded)
-      v.removeEventListener('progress', onProgress)
+      v.removeEventListener('progress', updateBuffered)
+      v.removeEventListener('waiting', onWaiting)
+      v.removeEventListener('stalled', onWaiting)
+      v.removeEventListener('seeking', onSeeking)
+      v.removeEventListener('seeked', onSeeked)
+      v.removeEventListener('canplay', onCanPlay)
     }
-  }, [])
+  }, [src, safePlay])
 
   useEffect(() => {
     const close = (e) => {
@@ -170,28 +317,33 @@ export default function VideoPlayer({ src }) {
   }, [isFullscreen, playing, scheduleControlsHide])
 
   const fmt = (s) => {
-    if (!s || isNaN(s)) return '0:00'
-    const m = Math.floor(s / 60)
+    if (!s || !isFinite(s)) return '0:00'
+    const h = Math.floor(s / 3600)
+    const m = Math.floor((s % 3600) / 60)
     const sec = Math.floor(s % 60)
+    if (h > 0) return `${h}:${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`
     return `${m}:${sec.toString().padStart(2, '0')}`
   }
 
-  const progress = dragging ? dragProgress : (duration ? (currentTime / duration) * 100 : 0)
+  const progress = dragging ? dragProgress : (duration ? Math.min(100, (currentTime / duration) * 100) : 0)
 
   const renderProgressBar = () => (
     <div
       ref={progressRef}
-      onMouseDown={handleProgressMouseDown}
+      onPointerDown={handleProgressPointerDown}
+      onPointerMove={handleProgressPointerMove}
+      onPointerUp={handleProgressPointerUp}
+      onPointerCancel={handleProgressPointerUp}
       style={{
-        height: dragging ? 6 : 4, background: '#1c1c2a',
+        height: dragging ? 8 : 5, background: '#1c1c2a',
         cursor: 'pointer', position: 'relative',
         transition: 'height 0.1s',
-        userSelect: 'none',
+        userSelect: 'none', touchAction: 'none',
       }}
     >
       <div style={{
         position: 'absolute', left: 0, top: 0, height: '100%',
-        width: `${buffered}%`, background: 'rgba(255,255,255,0.1)', transition: 'width 0.3s',
+        width: `${buffered}%`, background: 'rgba(255,255,255,0.16)', transition: 'width 0.25s',
       }} />
       <div style={{
         position: 'absolute', left: 0, top: 0, height: '100%',
@@ -217,6 +369,7 @@ export default function VideoPlayer({ src }) {
     }}>
       {/* Play/Pause */}
       <button
+        type="button"
         onClick={togglePlay}
         style={{
           width: 40, height: 40, borderRadius: '50%',
@@ -239,13 +392,13 @@ export default function VideoPlayer({ src }) {
         color: '#a8a8b8', fontSize: 13,
         fontVariantNumeric: 'tabular-nums', flexShrink: 0,
       }}>
-        {fmt(currentTime)} / {fmt(duration)}
+        {fmt(dragging && duration ? (dragProgress / 100) * duration : currentTime)} / {fmt(duration)}
       </span>
 
       <div style={{ flex: 1 }} />
 
       {/* Громкость */}
-      <button onClick={toggleMute} style={iconBtnStyle}>
+      <button type="button" onClick={toggleMute} style={iconBtnStyle}>
         {muted || volume === 0
           ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
           : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -260,6 +413,7 @@ export default function VideoPlayer({ src }) {
       {/* Скорость */}
       <div style={{ position: 'relative' }} data-speed-menu>
         <button
+          type="button"
           onClick={(e) => { e.stopPropagation(); setShowSpeedMenu(v => !v) }}
           style={{
             ...iconBtnStyle,
@@ -283,6 +437,7 @@ export default function VideoPlayer({ src }) {
             {SPEEDS.map(s => (
               <button
                 key={s}
+                type="button"
                 onClick={(e) => { e.stopPropagation(); setPlaybackSpeed(s) }}
                 style={{
                   display: 'block', width: '100%', padding: '8px 20px',
@@ -302,7 +457,7 @@ export default function VideoPlayer({ src }) {
       </div>
 
       {/* Fullscreen */}
-      <button onClick={toggleFullscreen} style={iconBtnStyle} title={isFullscreen ? 'Свернуть' : 'На весь экран'}>
+      <button type="button" onClick={toggleFullscreen} style={iconBtnStyle} title={isFullscreen ? 'Свернуть' : 'На весь экран'}>
         {isFullscreen
           ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
           : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
@@ -337,15 +492,30 @@ export default function VideoPlayer({ src }) {
         <video
           ref={videoRef}
           src={src}
+          playsInline
+          preload="metadata"
           style={{
             width: '100%', display: 'block',
             ...(isFullscreen
               ? { width: '100%', height: '100%', objectFit: 'contain' }
               : { aspectRatio: '16 / 9', maxHeight: '480px', objectFit: 'contain' }),
           }}
-          preload="metadata"
         />
-        {!playing && (
+        {buffering && (
+          <div style={{
+            position: 'absolute', inset: 0, display: 'flex',
+            alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+            background: 'rgba(0,0,0,0.28)',
+          }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: '50%',
+              border: '3px solid rgba(255,255,255,0.2)',
+              borderTopColor: 'var(--accent-lime)',
+              animation: 'spin 0.8s linear infinite',
+            }} />
+          </div>
+        )}
+        {!playing && !buffering && (
           <div style={{
             position: 'absolute', inset: 0, display: 'flex',
             alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',

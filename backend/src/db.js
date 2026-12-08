@@ -1598,6 +1598,27 @@ function migrate() {
       console.log('✅ Migration 58 completed: added winter_vip and winter_recordings')
     }).immediate()
   }
+  // Миграция 59: запись созвона 6 декабря (2 части: part1.mp4 и part2.mp4)
+  if (db.pragma('user_version', { simple: true }) < 59) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 59) return
+      const exists = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%part1.mp4%'").get()
+      if (!exists) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Python: вопросы с собеседований',
+          'Вторая встреча с разбором вопросов с собеседований',
+          '2026-12-06',
+          'https://s3.regru.cloud/kirocamp/part1.mp4\nhttps://s3.regru.cloud/kirocamp/part2.mp4',
+          new Date().toISOString()
+        )
+      }
+      db.pragma('user_version = 59')
+      console.log('✅ Migration 59 completed: seeded Dec 6 Python interview recording (2 parts)')
+    }).immediate()
+  }
 }
 
 migrate()

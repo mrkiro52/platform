@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Продвинутые вопросы с собеседований Python — KIRO TEAM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    --bg:#140f0a; --bg-2:#1b140d; --bg-soft:#211910; --bg-card:#24190f;
+    --line:rgba(243,234,217,0.10); --line-strong:rgba(243,234,217,0.18);
+    --text:#f5ecdc; --text-dim:#b8a88d; --text-faint:#7d6f5b;
+    --amber:#f2a93b; --amber-soft:#f7c877; --clay:#d9722e; --green-ok:#92a878; --red-x:#c9603f;
+    --radius:14px; --radius-sm:8px;
+    --display:'Unbounded',sans-serif; --body:'Manrope',sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{ background:var(--bg); color:var(--text); font-family:var(--body); height:100%; scroll-behavior:smooth; }
+  ::selection{ background:var(--amber); color:#1b140d; }
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:4px; }
+
+  #deck{ height:100vh; width:100vw; overflow-y:scroll; overflow-x:hidden; scroll-snap-type:y mandatory; }
+
+  .slide{
+    width:100vw; height:100vh; scroll-snap-align:start; scroll-snap-stop:always;
+    position:relative; display:flex; flex-direction:column; justify-content:center;
+    padding:5vh 6.5vw 7vh 6.5vw;
+    background:
+      radial-gradient(1100px 600px at 88% -8%, rgba(242,169,59,0.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 108%, rgba(217,114,46,0.07), transparent 55%),
+      var(--bg);
+    overflow:hidden; border-bottom:1px solid var(--line);
+  }
+  .slide-inner{ max-height:100%; overflow:auto; padding-right:4px; width:100%; }
+
+  .brandmark{ position:absolute; top:4vh; right:6.5vw; font-family:var(--mono); font-size:12px; letter-spacing:.04em; color:var(--text-faint); display:flex; align-items:center; gap:8px; }
+  .brandmark .dot{ width:6px; height:6px; border-radius:50%; background:var(--amber); }
+  .folio{ position:absolute; left:6.5vw; bottom:3.6vh; font-family:var(--mono); font-size:12px; color:var(--text-faint); display:flex; align-items:baseline; gap:10px; }
+  .folio .n{ color:var(--amber-soft); } .folio .sep{ color:var(--line-strong); }
+  .progress{ position:absolute; right:calc(6.5vw + 100px); bottom:4.1vh; display:flex; gap:4px; align-items:center; }
+  .progress .pip{ width:8px; height:3px; border-radius:2px; background:var(--line-strong); transition:background .25s, width .25s; }
+  .progress .pip.active{ background:var(--amber); width:18px; }
+  .navbtn{ position:fixed; right:6.5vw; width:36px; height:36px; border-radius:50%; border:1px solid var(--line-strong); background:rgba(20,15,10,0.68); backdrop-filter:blur(6px); color:var(--text-dim); display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:50; transition:border-color .2s,color .2s,transform .15s; }
+  .navbtn:hover{ border-color:var(--amber); color:var(--amber); transform:translateY(-1px); }
+  #navUp{ bottom:calc(4vh - 13px); right:calc(6.5vw + 46px); }
+  #navDown{ bottom:calc(4vh - 13px); }
+
+  .kicker{ font-family:var(--mono); font-size:12.5px; color:var(--amber-soft); letter-spacing:.02em; margin-bottom:1vh; }
+  h1.title{ font-family:var(--display); font-weight:700; font-size:clamp(34px,4.6vw,74px); line-height:1.06; letter-spacing:-0.01em; }
+  h2.heading{ font-family:var(--display); font-weight:600; font-size:clamp(22px,2.5vw,38px); line-height:1.12; letter-spacing:-0.005em; max-width:30ch; }
+  p.lede{ font-size:clamp(14px,1.05vw,17px); color:var(--text-dim); line-height:1.52; max-width:74ch; margin-top:1.1vh; }
+  p.lede b{ color:var(--text); }
+  code{ font-family:var(--mono); font-size:0.9em; background:rgba(242,169,59,0.10); color:var(--amber-soft); padding:1px 6px; border-radius:5px; }
+
+  .row{ display:flex; gap:3.4vw; align-items:flex-start; }
+  .col{ flex:1; min-width:0; } .col-wide{ flex:1.2; }
+  .content-top{ margin-bottom:1.8vh; }
+
+  .grid{ display:grid; gap:12px; margin-top:1.8vh; }
+  .grid-2{ grid-template-columns:repeat(2,1fr); } .grid-3{ grid-template-columns:repeat(3,1fr); }
+
+  .card{ background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius); padding:15px 17px; }
+  .card h3{ font-family:var(--display); font-weight:600; font-size:14.5px; color:var(--amber-soft); margin-bottom:6px; }
+  .card p{ font-size:13.2px; color:var(--text-dim); line-height:1.5; }
+  .card b{ color:var(--text); }
+
+  .code{ background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--radius-sm); padding:13px 16px; font-family:var(--mono); font-size:12.8px; line-height:1.52; color:var(--text); overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .code.sm{ font-size:11.8px; line-height:1.45; padding:11px 14px; }
+  .code.bad{ border-color:rgba(201,96,63,.35); } .code.good{ border-color:rgba(146,168,120,.35); }
+  .code-label{ font-family:var(--mono); font-size:11px; color:var(--text-faint); margin-bottom:5px; letter-spacing:.02em; }
+  .out{ margin-top:8px; border-left:2px solid var(--line-strong); padding:6px 0 6px 12px; font-family:var(--mono); font-size:12px; color:var(--text-faint); white-space:pre-wrap; line-height:1.48; }
+  .kw{ color:var(--amber-soft); } .str{ color:var(--green-ok); } .com{ color:var(--text-faint); font-style:italic; } .num{ color:var(--clay); } .fn{ color:#e8c98a; }
+  .tag-bad,.tag-good{ display:inline-block; font-family:var(--mono); font-size:10.5px; padding:2px 9px; border-radius:20px; margin-bottom:6px; }
+  .tag-bad{ color:var(--red-x); border:1px solid rgba(201,96,63,.5); }
+  .tag-good{ color:var(--green-ok); border:1px solid rgba(146,168,120,.5); }
+
+  table.cmp{ width:100%; border-collapse:collapse; margin-top:1.4vh; font-size:13px; }
+  table.cmp th{ text-align:left; font-family:var(--display); font-weight:500; font-size:11.5px; color:var(--amber-soft); padding:7px 11px; border-bottom:1px solid var(--line-strong); }
+  table.cmp td{ padding:7px 11px; border-bottom:1px solid var(--line); color:var(--text-dim); vertical-align:top; line-height:1.44; }
+  table.cmp tr td:first-child{ color:var(--text); }
+  table.cmp.firstmono tr td:first-child{ font-family:var(--mono); font-size:12px; }
+  .ok{ color:var(--green-ok)!important; } .no{ color:var(--red-x)!important; }
+
+  ul.plain{ margin-top:1.2vh; }
+  ul.plain li{ list-style:none; display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:13.4px; color:var(--text-dim); align-items:baseline; line-height:1.48; }
+  ul.plain li:last-child{ border-bottom:none; }
+  ul.plain li .mk{ width:6px; height:6px; border-radius:50%; background:var(--amber); flex:none; transform:translateY(-3px); }
+  ul.plain li b{ color:var(--text); font-weight:600; }
+
+  .callout{ border-left:3px solid var(--amber); background:var(--bg-card); padding:10px 16px; border-radius:0 var(--radius-sm) var(--radius-sm) 0; margin-top:1.6vh; font-size:12.8px; color:var(--text-dim); line-height:1.5; max-width:96ch; }
+  .callout b{ color:var(--amber-soft); }
+  .callout-label{ font-family:var(--mono); font-size:10.5px; color:var(--amber); letter-spacing:.03em; display:block; margin-bottom:3px; text-transform:uppercase; }
+  .callout.red{ border-left-color:var(--red-x); } .callout.red .callout-label{ color:var(--red-x); }
+  .callout.green{ border-left-color:var(--green-ok); } .callout.green .callout-label{ color:var(--green-ok); }
+
+  .flow{ display:flex; align-items:center; margin-top:1.4vh; flex-wrap:wrap; gap:6px; }
+  .box{ background:var(--bg-card); border:1px solid var(--line-strong); border-radius:10px; padding:10px 13px; min-width:110px; text-align:center; flex:1 1 130px; }
+  .box .t{ font-family:var(--display); font-size:12.5px; font-weight:500; color:var(--text); }
+  .box .s{ font-family:var(--mono); font-size:10.5px; color:var(--text-faint); margin-top:4px; line-height:1.4; }
+  .box.acc{ border-color:var(--amber); } .box.acc .t{ color:var(--amber-soft); }
+  .box.ok{ border-color:rgba(146,168,120,.5); } .box.ok .t{ color:var(--green-ok); }
+  .box.no{ border-color:rgba(201,96,63,.5); } .box.no .t{ color:var(--red-x); }
+  .link{ flex:0 1 64px; min-width:34px; position:relative; height:28px; display:flex; align-items:center; }
+  .link::before{ content:""; height:1.5px; width:100%; background:var(--amber); }
+  .link::after{ content:""; position:absolute; right:0; top:50%; transform:translateY(-50%); border-left:7px solid var(--amber); border-top:4.5px solid transparent; border-bottom:4.5px solid transparent; }
+  .link span{ position:absolute; bottom:calc(50% + 4px); left:50%; transform:translateX(-50%); font-family:var(--mono); font-size:9.5px; color:var(--amber-soft); white-space:nowrap; }
+
+  .title-slide{ align-items:flex-start; }
+  .title-badge{ font-family:var(--mono); font-size:13px; color:var(--text-dim); border:1px solid var(--line-strong); border-radius:30px; padding:7px 16px; margin-bottom:3vh; }
+  .title-badge span{ color:var(--amber); }
+  .glyphrow{ position:absolute; right:6vw; bottom:9vh; display:flex; gap:14px; opacity:.9; }
+  .glyph{ width:62px; height:62px; border-radius:50%; border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:13.5px; color:var(--amber-soft); animation:drift 7s ease-in-out infinite; }
+  .glyph:nth-child(2){ animation-delay:.9s; } .glyph:nth-child(3){ animation-delay:1.8s; }
+  @keyframes drift{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-10px);} }
+  @media (prefers-reduced-motion:reduce){ .glyph{ animation:none; } }
+
+  .slide.section{ background:radial-gradient(1200px 700px at 50% 120%, rgba(242,169,59,0.09), transparent 60%), var(--bg-2); align-items:flex-start; }
+  .section .idx{ font-family:var(--mono); font-size:14px; color:var(--amber-soft); margin-bottom:1.8vh; }
+  .section ul.topics{ margin-top:3vh; display:grid; grid-template-columns:repeat(2,1fr); gap:9px 40px; max-width:900px; }
+  .section ul.topics li{ list-style:none; font-size:14px; color:var(--text-dim); font-family:var(--mono); display:flex; gap:10px; }
+  .section ul.topics li::before{ content:"\2192"; color:var(--amber); }
+
+  .slide.closing{ align-items:flex-start; justify-content:center; }
+  .closing h1{ font-family:var(--display); font-weight:700; font-size:clamp(32px,4.5vw,66px); line-height:1.08; }
+
+  @media (max-width:1000px){
+    .grid-3,.grid-2{ grid-template-columns:1fr;}
+    .row{ flex-direction:column; gap:2vh;} .section ul.topics{ grid-template-columns:1fr;}
+    .progress{ display:none; }
+  }
+  @media (max-height:820px){
+    .slide{ padding:4vh 6vw 7.8vh 6vw; }
+    .kicker{ margin-bottom:.6vh; font-size:11.5px; }
+    h2.heading{ font-size:clamp(20px,2.2vw,32px); }
+    p.lede{ font-size:13px; margin-top:.8vh; }
+    .content-top{ margin-bottom:1.1vh; }
+    ul.plain{ margin-top:.6vh; } ul.plain li{ padding:4px 0; font-size:12.4px; }
+    .card{ padding:10px 13px; } .card p{ font-size:12px; }
+    .callout{ padding:7px 13px; margin-top:1vh; font-size:11.8px; }
+    .code{ font-size:11.6px; padding:10px 13px; } .code.sm{ font-size:10.9px; line-height:1.38; padding:8px 12px; }
+    table.cmp{ margin-top:1vh; font-size:11.8px; } table.cmp td, table.cmp th{ padding:5px 9px; }
+    .box{ padding:7px 10px; }
+  }
+
+</style>
+</head>
+<body>
+
+<button class="navbtn" id="navUp" aria-label="Предыдущий слайд">&#8593;</button>
+<button class="navbtn" id="navDown" aria-label="Следующий слайд">&#8595;</button>
+
+<div id="deck">
+
+<!-- 01 TITLE -->
+<section class="slide title-slide">
+  <div class="brandmark"><span class="dot"></span>KIRO TEAM · PYTHON ADVANCED</div>
+  <div class="slide-inner">
+    <div class="title-badge">Понятно даже с нуля <span>·</span> Теория + код + разбор по строкам</div>
+    <h1 class="title">Продвинутые вопросы<br>с собеседований Python</h1>
+    <p class="lede">Разминка на понимание ссылок и три главных блока технического интервью: <b>ООП и его механика</b>, <b>память и GIL</b>, а также <b>async/await и Event Loop</b>. Каждая тема разобрана простым языком, с рабочим кодом и подробным объяснением.</p>
+  </div>
+  <div class="glyphrow"><div class="glyph">OOP</div><div class="glyph">GIL</div><div class="glyph">async</div></div>
+  <div class="folio"></div>
+</section>
+
+<!-- 02 PLAN -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Маршрут встречи</div>
+      <h2 class="heading">От базовой модели памяти до асинхронности</h2>
+      <p class="lede">Начнём с одного короткого вопроса-разминки про переменные и ссылки, а затем пройдём три ключевых блока с собеседований.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>01 · ООП в Python</h3>
+        <p>4 принципа ООП, виды методов (<code>staticmethod</code>, <code>classmethod</code>), <code>@property</code> и сеттеры, dunder-методы (<code>__eq__</code>, <code>__hash__</code>, <code>__repr__</code>) и абстрактные классы (<code>ABC</code>).</p>
+      </div>
+      <div class="card">
+        <h3>02 · Память и GIL</h3>
+        <p>Многопоточность с нуля, подробный разбор GIL простым языком, сборка мусора (refcount + циклический GC), <code>__del__</code>, <code>copy</code> vs <code>deepcopy</code>.</p>
+      </div>
+      <div class="card">
+        <h3>03 · async/await и Event Loop</h3>
+        <p>Синхронно vs асинхронно, как работают <code>async</code> и <code>await</code> (и можно ли их разделять), устройство Event Loop и сравнение <code>async</code> / <code>threading</code> / <code>multiprocessing</code>.</p>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Как отвечать на собеседовании</span>Интервьюер не ждёт заученных фраз из учебника. Лучший ответ всегда строится по формуле: <b>суть простыми словами → маленький пример → где это полезно и в чём подвох</b>.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 03 WARMUP: VARIABLES & REFERENCES -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Разминка · Главный фундамент Python</div>
+      <h2 class="heading">Как в Python работают переменные и ссылки?</h2>
+      <p class="lede">В Python переменные — это <b>имена-ярлыки (ссылки)</b> на объекты в памяти, а не «коробки-ячейки». При <code>y = x</code> копируется ссылка на объект, а не сама переменная.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <span class="tag-good">НЕИЗМЕНЯЕМЫЙ ОБЪЕКТ (int)</span>
+        <pre class="code good sm" data-lang="py">x = 5
+y = x
+x = 10
+print(y)</pre>
+        <div class="out">Вывод: 5</div>
+        <ul class="plain" style="margin-top:0.8vh;">
+          <li><span class="mk"></span><span><b><code>x = 5</code></b> — создаётся объект <code>5</code>, ярлык <code>x</code> ссылается на него.</span></li>
+          <li><span class="mk"></span><span><b><code>y = x</code></b> — ярлык <code>y</code> начинает ссылаться на <b>тот же объект <code>5</code></b>.</span></li>
+          <li><span class="mk"></span><span><b><code>x = 10</code></b> — ярлык <code>x</code> <b>перепривязывается</b> к новому объекту <code>10</code>. Ярлык <code>y</code> всё так же смотрит на <code>5</code>!</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <span class="tag-bad">А ЕСЛИ ОБЪЕКТ ИЗМЕНЯЕМЫЙ (list)?</span>
+        <pre class="code bad sm" data-lang="py">x = [1, 2]
+y = x
+x.append(3)
+print(y)</pre>
+        <div class="out">Вывод: [1, 2, 3]  — изменился тот же объект!</div>
+        <ul class="plain" style="margin-top:0.8vh;">
+          <li><span class="mk"></span><span><b><code>x = [1, 2]</code></b> и <b><code>y = x</code></b> — оба ярлыка смотрят на <b>один и тот же список</b> в памяти.</span></li>
+          <li><span class="mk"></span><span><b><code>x.append(3)</code></b> — не перепривязывает <code>x</code>, а <b>меняет сам список изнутри</b>, поэтому изменение видно и через <code>y</code>!</span></li>
+          <li><span class="mk"></span><span><b>Разница</b>: <code>x = 10</code> — перепривязка ярлыка (числа неизменяемы); <code>x.append(3)</code> — изменение самого объекта.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Запомните эту модель</span>Понимание «переменные = ярлыки на объекты» сразу объясняет и передачу аргументов в функции, и <code>copy</code> vs <code>deepcopy</code>, и подсчёт ссылок в сборщике мусора!</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 04 SECTION 01 -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 01</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Объектно-ориентированное<br>программирование (ООП)</h2>
+    <ul class="topics">
+      <li>Что такое ООП и 4 главных принципа</li>
+      <li>Обычный метод, @classmethod, @staticmethod</li>
+      <li>@property и сеттеры</li>
+      <li>Dunder-методы: __repr__, __eq__, __hash__</li>
+      <li>Абстрактные классы (ABC) vs обычные</li>
+    </ul>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 05 WHAT IS OOP -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · База с нуля</div>
+      <h2 class="heading">Что такое ООП простыми словами?</h2>
+      <p class="lede"><b>ООП</b> — это способ организовывать код, объединяя <b>данные</b> (свойства) и <b>действия над ними</b> (методы) в единые сущности — <b>объекты</b>. <b>Класс</b> — это чертёж, а <b>объект (экземпляр)</b> — конкретная вещь, построенная по чертежу.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">oop_basics.py</div>
+        <pre class="code" data-lang="py">class Dog:                      # Чертёж (класс)
+    def __init__(self, name):   # Настройка при создании
+        self.name = name        # Данные (атрибут)
+
+    def bark(self):             # Действие (метод)
+        return f"{self.name}: Гав!"
+
+rex = Dog("Рекс")               # Конкретный объект №1
+barsik = Dog("Барсик")          # Конкретный объект №2
+print(rex.bark())               # Рекс: Гав!
+print(barsik.bark())            # Барсик: Гав!</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b><code>class Dog</code></b> — описывает шаблон: у каждой собаки будет имя и умение лаять.</span></li>
+          <li><span class="mk"></span><span><b><code>self</code></b> — ссылка на <b>конкретный объект</b> (когда вызываем <code>rex.bark()</code>, внутри <code>self</code> — это <code>rex</code>).</span></li>
+          <li><span class="mk"></span><span><b><code>rex = Dog("Рекс")</code></b> — создаёт реальный объект в памяти со своим собственным <code>self.name</code>.</span></li>
+          <li><span class="mk"></span><span><b>Зачем это нужно?</b> Без ООП пришлось бы таскать десятки разрозненных словарей и функций; с ООП код моделирует реальный мир и легко масштабируется.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">4 главных принципа ООП (на собеседованиях часто говорят «4 столпа / 4 метода»)</span><b>1. Инкапсуляция</b> · <b>2. Наследование</b> · <b>3. Полиморфизм</b> · <b>4. Абстракция</b>. Разберём каждый с примером кода на следующих двух слайдах.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 06 4 PILLARS PART 1 -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · 4 принципа (1 и 2 из 4)</div>
+      <h2 class="heading">Инкапсуляция и Наследование</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="card" style="margin-bottom:12px;">
+          <h3>1. Инкапсуляция — скрытие деталей</h3>
+          <p>Объединяем данные и методы внутри класса и <b>прячем внутреннюю кухню</b>, оставляя снаружи только безопасный интерфейс. В Python: <code>_x</code> (не трогать по договорённости), <code>__x</code> (name mangling → <code>_Class__x</code>).</p>
+        </div>
+        <div class="code-label">encapsulation.py</div>
+        <pre class="code sm" data-lang="py">class Wallet:
+    def __init__(self, money):
+        self.__balance = money   # скрыли баланс
+
+    def pay(self, amount):       # безопасный интерфейс
+        if amount &gt; self.__balance:
+            raise ValueError("Недостаточно средств")
+        self.__balance -= amount
+
+w = Wallet(100)
+w.pay(40)        # ОК: контроль внутри класса
+# w.__balance = -999  # защита от случайного слома</pre>
+      </div>
+      <div class="col">
+        <div class="card" style="margin-bottom:12px;">
+          <h3>2. Наследование — переиспользование</h3>
+          <p>Новый класс (<b>потомок</b>) забирает все свойства и методы у существующего (<b>родителя</b>), добавляя своё или изменяя нужное. Убирает дублирование кода.</p>
+        </div>
+        <div class="code-label">inheritance.py</div>
+        <pre class="code sm" data-lang="py">class Animal:                    # Родитель
+    def __init__(self, name):
+        self.name = name
+    def eat(self):
+        return f"{self.name} ест"
+
+class Cat(Animal):               # Потомок наследует Animal
+    def meow(self):              # Добавили своё умение
+        return f"{self.name}: Мяу!"
+
+c = Cat("Мурка")
+print(c.eat())   # Мурка ест (досталось от Animal!)
+print(c.meow())  # Мурка: Мяу!</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Как объяснить код</span>В <code>Wallet</code> нельзя случайно списать больше денег, чем есть — проверка живёт внутри метода <code>pay</code>. В <code>Cat(Animal)</code> мы не переписывали <code>__init__</code> и <code>eat()</code> — кошка автоматически получила их от <code>Animal</code>.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 07 4 PILLARS PART 2 -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · 4 принципа (3 и 4 из 4)</div>
+      <h2 class="heading">Полиморфизм и Абстракция</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="card" style="margin-bottom:12px;">
+          <h3>3. Полиморфизм — один интерфейс, разное поведение</h3>
+          <p>Разные объекты отвечают на <b>один и тот же вызов метода</b> по-своему. Вызывающий код не обязан знать точный класс объекта (в Python работает «утиная типизация»).</p>
+        </div>
+        <div class="code-label">polymorphism.py</div>
+        <pre class="code sm" data-lang="py">class Dog:
+    def speak(self): return "Гав!"
+
+class Cat:
+    def speak(self): return "Мяу!"
+
+def make_sound(pet):      # неважно, Dog это или Cat!
+    print(pet.speak())    # один вызов -> разный результат
+
+for animal in [Dog(), Cat()]:
+    make_sound(animal)    # Гав!  Мяу!</pre>
+      </div>
+      <div class="col">
+        <div class="card" style="margin-bottom:12px;">
+          <h3>4. Абстракция — только важное, без лишних деталей</h3>
+          <p>Выделяем <b>главный контракт</b> («что объект умеет делать»), отбрасывая детали реализации («как именно»). Водитель жмёт педаль газа — ему не нужно знать устройство инжектора.</p>
+        </div>
+        <div class="code-label">abstraction.py</div>
+        <pre class="code sm" data-lang="py">from abc import ABC, abstractmethod
+
+class Notifier(ABC):             # Абстрактный контракт
+    @abstractmethod
+    def send(self, msg: str): ...
+
+class EmailNotifier(Notifier):   # Конкретная реализация
+    def send(self, msg: str):
+        print(f"[Email] {msg}")  # детали скрыты внутри
+
+def alert(n: Notifier):
+    n.send("Сервер упал!")       # работаем с абстракцией</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Главное отличие Абстракции от Инкапсуляции</span><b>Абстракция</b> — это этап <b>проектирования</b> (выделяем суть: «есть метод <code>send()</code>»). <b>Инкапсуляция</b> — этап <b>реализации</b> (прячем внутренние поля и проверки, чтобы снаружи их не сломали).</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 08 METHODS -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · Вопрос 2</div>
+      <h2 class="heading">Обычный метод, @classmethod и @staticmethod</h2>
+    </div>
+    <div class="row">
+      <div class="col col-wide">
+        <table class="cmp" style="margin-top:0;">
+          <tr><th>Вид метода</th><th>1-й аргумент</th><th>Что видит</th><th>Зачем нужен</th></tr>
+          <tr><td>Обычный метод</td><td><code>self</code> (объект)</td><td>Данные конкретного объекта + класс</td><td>Обычная логика объекта</td></tr>
+          <tr><td><code>@classmethod</code></td><td><code>cls</code> (сам класс)</td><td>Атрибуты класса, может создать <code>cls(...)</code></td><td>Альтернативные конструкторы (<code>from_string</code>, <code>from_json</code>)</td></tr>
+          <tr><td><code>@staticmethod</code></td><td>нет</td><td>Ничего из объекта/класса</td><td>Вспомогательная функция, логически относящаяся к классу</td></tr>
+        </table>
+        <ul class="plain" style="margin-top:1.4vh;">
+          <li><span class="mk"></span><span><b><code>u.greet()</code></b> — Python сам подставил <code>self = u</code>, поэтому метод знает <code>self.name</code>.</span></li>
+          <li><span class="mk"></span><span><b><code>User.from_string("Анна:25")</code></b> — в <code>cls</code> приходит класс <code>User</code> (а если вызвать у наследника <code>Admin.from_string(...)</code> — придёт <code>Admin</code>!).</span></li>
+          <li><span class="mk"></span><span><b><code>User.is_adult(25)</code></b> — обычная функция внутри класса, ей не нужен ни <code>self</code>, ни <code>cls</code>.</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="code-label">methods.py</div>
+        <pre class="code sm" data-lang="py">class User:
+    def __init__(self, name: str, age: int):
+        self.name = name
+        self.age = age
+
+    # 1. Обычный метод -> работает с self
+    def greet(self) -&gt; str:
+        return f"Привет, я {self.name}"
+
+    # 2. Classmethod -> фабрика, получает cls
+    @classmethod
+    def from_string(cls, raw: str):
+        name, age = raw.split(":")
+        return cls(name, int(age))  # создаёт cls!
+
+    # 3. Staticmethod -> просто утилита
+    @staticmethod
+    def is_adult(age: int) -&gt; bool:
+        return age &gt;= 18
+
+u = User.from_string("Анна:25")
+print(u.greet())            # Привет, я Анна
+print(User.is_adult(u.age)) # True</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Что хочет услышать интервьюер</span>Главный плюс <code>@classmethod</code> перед <code>@staticmethod</code> для фабрик — <b>поддержка наследования</b>: <code>cls(...)</code> вернёт экземпляр дочернего класса, а не жёстко зашитого родителя <code>User(...)</code>.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 09 PROPERTY -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · Вопрос 3</div>
+      <h2 class="heading">@property и сеттеры vs обычные атрибуты</h2>
+      <p class="lede">Обычный атрибут (<code>acc.balance = -500</code>) разрешает записать любой мусор. <b><code>@property</code></b> позволяет читать и писать поле <b>как обычный атрибут</b>, но под капотом запускать методы-проверки (getter и setter).</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">property_demo.py</div>
+        <pre class="code sm" data-lang="py">class Account:
+    def __init__(self, balance: float):
+        self._balance = 0.0
+        self.balance = balance   # сразу вызовет setter!
+
+    @property                    # GETTER: сработает при чтении
+    def balance(self) -&gt; float:
+        return self._balance
+
+    @balance.setter              # SETTER: сработает при записи
+    def balance(self, value: float):
+        if value &lt; 0:
+            raise ValueError("Баланс не может быть &lt; 0")
+        self._balance = value
+
+acc = Account(100)
+print(acc.balance)   # 100  (вызвался getter)
+acc.balance = 250    # ОК   (вызвался setter)
+# acc.balance = -10  # ValueError: Баланс не может быть &lt; 0</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b><code>self._balance</code></b> — реальное хранилище с подчёркиванием. Если внутри сеттера написать <code>self.balance = value</code> (без <code>_</code>), сеттер вызовет сам себя → <b>бесконечная рекурсия</b>!</span></li>
+          <li><span class="mk"></span><span><b>Зачем нужны сеттеры?</b> Для <b>валидации</b> (запретить отрицательный возраст/баланс), <b>нормализации</b> (убрать пробелы в email) и <b>побочных эффектов</b> (сбросить кэш при изменении поля).</span></li>
+          <li><span class="mk"></span><span><b>Read-only поле</b>: если написать <code>@property</code> <b>без</b> <code>@x.setter</code>, поле можно будет только читать — попытка записи вызовет <code>AttributeError</code>.</span></li>
+          <li><span class="mk"></span><span><b>Вычисляемые поля</b>: например, <code>rect.area</code> считает <code>width * height</code> на лету, а выглядит как обычный атрибут.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Питоничный дизайн API</span>В Python не пишут заранее <code>get_x()</code> / <code>set_x()</code> как в Java. Начинают с обычного атрибута <code>obj.balance</code>, а когда понадобится проверка — оборачивают его в <code>@property</code>, и <b>ни строчки клиентского кода менять не придётся</b>!</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 10 DUNDER INTRO -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · Вопрос 4 (часть 1)</div>
+      <h2 class="heading">Что такое dunder-методы (магические методы)?</h2>
+      <p class="lede"><b>Dunder</b> = <b>D</b>ouble <b>UNDER</b>score (двойное подчёркивание с двух сторон, например <code>__len__</code>). Это специальные «крючки», которые Python вызывает <b>сам</b>, когда вы используете встроенные операторы и функции: <code>+</code>, <code>==</code>, <code>len()</code>, <code>print()</code>, <code>in</code>, <code>[]</code>.</p>
+    </div>
+    <table class="cmp firstmono">
+      <tr><th>Что вы пишете в коде</th><th>Какой dunder-метод вызывает Python</th><th>Зачем это нужно</th></tr>
+      <tr><td>a + b</td><td><code>a.__add__(b)</code></td><td>Сложение своих объектов (векторы, деньги)</td></tr>
+      <tr><td>len(obj)</td><td><code>obj.__len__()</code></td><td>Поддержка встроенной функции <code>len()</code></td></tr>
+      <tr><td>obj[0]</td><td><code>obj.__getitem__(0)</code></td><td>Доступ по индексу и срезам, как у списка</td></tr>
+      <tr><td>repr(obj) / str(obj)</td><td><code>obj.__repr__()</code> / <code>obj.__str__()</code></td><td>Красивый вывод в отладчике, логах и <code>print()</code></td></tr>
+      <tr><td>a == b</td><td><code>a.__eq__(b)</code></td><td>Сравнение объектов по значению, а не по адресу в памяти</td></tr>
+      <tr><td>hash(obj) / {obj}</td><td><code>obj.__hash__()</code></td><td>Возможность класть объект в <code>set</code> и ключи <code>dict</code></td></tr>
+    </table>
+    <div class="callout"><span class="callout-label">Главная идея</span>Dunder-методы позволяют вашим классам вести себя <b>наравне со встроенными типами Python</b> (<code>list</code>, <code>int</code>, <code>str</code>). Вы не вызываете их напрямую (<code>a.__len__()</code>) — вы пишете <code>len(a)</code>, а Python сам находит нужный метод.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 11 DUNDER EXAMPLE -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · Вопрос 4 (часть 2)</div>
+      <h2 class="heading">Кастомные __repr__, __eq__ и __hash__ на примере</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">dunder_point.py</div>
+        <pre class="code sm" data-lang="py">class Point:
+    def __init__(self, x: int, y: int):
+        self.x, self.y = x, y
+
+    def __repr__(self) -&gt; str:
+        # Понятный вид в логах, REPL и списках
+        return f"Point(x={self.x}, y={self.y})"
+
+    def __eq__(self, other: object) -&gt; bool:
+        # Сравниваем только с Point, иначе NotImplemented
+        if not isinstance(other, Point):
+            return NotImplemented
+        return (self.x, self.y) == (other.x, other.y)
+
+    def __hash__(self) -&gt; int:
+        # Обязательно хешируем ТЕ ЖЕ поля, что в __eq__!
+        return hash((self.x, self.y))
+
+p1, p2 = Point(1, 2), Point(1, 2)
+print(p1)           # Point(x=1, y=2)  (&lt;- __repr__)
+print(p1 == p2)     # True             (&lt;- __eq__)
+print({p1, p2})     # {Point(x=1, y=2)} (&lt;- __hash__ + __eq__)</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Без <code>__repr__</code></b> <code>print(p1)</code> вывел бы бессмысленное <code>&lt;__main__.Point object at 0x104...&gt;</code>. Если <code>__str__</code> не задан, <code>print()</code> автоматически берёт <code>__repr__</code>.</span></li>
+          <li><span class="mk"></span><span><b>Без <code>__eq__</code></b> Python сравнивает объекты по адресу в памяти (<code>p1 == p2</code> было бы <code>False</code>!).</span></li>
+          <li><span class="mk"></span><span><b>Ловушка с <code>__hash__</code></b>: как только вы написали свой <code>__eq__</code>, Python <b>выключает <code>__hash__</code></b> (ставит <code>None</code>), и <code>{p1, p2}</code> упадёт с <code>TypeError: unhashable type</code>!</span></li>
+          <li><span class="mk"></span><span><b>Закон хеширования</b>: если <code>p1 == p2</code>, то <b>обязательно</b> <code>hash(p1) == hash(p2)</code>. И поля в хеше не должны меняться после добавления объекта в <code>set</code>/<code>dict</code>!</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Зачем return NotImplemented, а не False?</span>Если <code>p1.__eq__(other)</code> вернёт <code>NotImplemented</code>, Python даст второй шанс правому объекту и попробует вызвать <code>other.__eq__(p1)</code> (важно при работе с подклассами).</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 12 ABC -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">ООП · Вопрос 5</div>
+      <h2 class="heading">Абстрактный класс (ABC) vs обычный класс</h2>
+      <p class="lede">Обычный базовый класс можно случайно создать напрямую (<code>Payment()</code>) или забыть реализовать в наследнике важный метод — и узнать об этом только в продакшне. <b><code>ABC</code> (Abstract Base Class)</b> запрещает это на этапе создания объекта.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">abc_demo.py</div>
+        <pre class="code sm" data-lang="py">from abc import ABC, abstractmethod
+
+class Payment(ABC):                 # Абстрактный класс
+    @abstractmethod
+    def pay(self, amount: int):     # Обязателен в потомках!
+        pass
+
+    def receipt(self, amount: int): # Обычный общий метод
+        print(f"Чек на {amount} ₽")
+
+class CardPayment(Payment):         # Реализовали pay -&gt; ОК!
+    def pay(self, amount: int):
+        print(f"Оплата картой: {amount} ₽")
+
+class BrokenPayment(Payment):       # Забыли pay!
+    pass
+
+CardPayment().pay(500)   # Оплата картой: 500 ₽
+# Payment()              # TypeError: Can't instantiate abstract class
+# BrokenPayment()        # TypeError: Can't instantiate abstract class</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Нельзя создать экземпляр <code>ABC</code></b>, пока в нём есть хотя бы один нереализованный <code>@abstractmethod</code>.</span></li>
+          <li><span class="mk"></span><span><b>Жёсткий контракт</b>: если разработчик создаст <code>BrokenPayment(Payment)</code> и забудет метод <code>pay</code>, Python мгновенно выбросит <code>TypeError</code> при создании объекта.</span></li>
+          <li><span class="mk"></span><span><b>Может содержать обычные методы</b> (как <code>receipt()</code> выше), чтобы не дублировать общую логику в наследниках.</span></li>
+          <li><span class="mk"></span><span><b>Главное отличие от обычного класса</b>: обычный класс — готовый чертёж для создания объектов; абстрактный — <b>обязательный шаблон-контракт</b> для всех наследников.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+
+<!-- 13 SECTION 02 -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 02</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Память, GIL<br>и особенности CPython</h2>
+    <ul class="topics">
+      <li>Что такое многопоточность (с нуля)</li>
+      <li>Что такое GIL и как он работает (подробно)</li>
+      <li>Reference Counting и циклический GC</li>
+      <li>__del__ и почему на него нельзя полагаться</li>
+      <li>Shallow copy vs Deep copy</li>
+    </ul>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 14 MULTITHREADING FROM SCRATCH -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · База с нуля</div>
+      <h2 class="heading">Что такое многопоточность?</h2>
+      <p class="lede"><b>Процесс</b> — это запущенная программа со своей отдельной памятью (как отдельная кухня). <b>Потоки (threads)</b> — это несколько «поваров» <b>внутри одной кухни</b>: они делят общую память и переменные, но выполняют свои задачи параллельно или по очереди.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">threads_basics.py</div>
+        <pre class="code sm" data-lang="py">import threading, time
+
+def download(name: str):
+    print(f"[{name}] Начал загрузку...")
+    time.sleep(2)   # имитация ожидания сети (2 сек)
+    print(f"[{name}] Готово!")
+
+# Создаём 2 потока для 2 загрузок
+t1 = threading.Thread(target=download, args=("Файл A",))
+t2 = threading.Thread(target=download, args=("Файл B",))
+
+t0 = time.perf_counter()
+t1.start(); t2.start()   # запускаем оба потока
+t1.join();  t2.join()    # ждём завершения обоих
+print(f"Всего: {time.perf_counter() - t0:.1f} сек")</pre>
+        <div class="out">[Файл A] Начал загрузку...
+[Файл B] Начал загрузку...
+[Файл A] Готово!
+[Файл B] Готово!
+Всего: 2.0 сек  (а не 4.0 сек!)</div>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b><code>Thread(target=..., args=...)</code></b> — описывает поток, но <b>ещё не запускает</b> его.</span></li>
+          <li><span class="mk"></span><span><b><code>t.start()</code></b> — просит операционную систему реально запустить поток.</span></li>
+          <li><span class="mk"></span><span><b><code>t.join()</code></b> — заставляет главный поток подождать, пока <code>t1</code> и <code>t2</code> закончат работу (иначе <code>print("Всего")</code> выполнится раньше них!).</span></li>
+          <li><span class="mk"></span><span><b>Главная опасность потоков</b>: общая память. Если два потока одновременно меняют одну переменную (<code>counter += 1</code>), возникает <b>race condition (гонка данных)</b> — нужен <code>threading.Lock()</code>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 15 WHAT IS GIL (PART 1 - SIMPLE ANALOGY) -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · Простыми словами (часть 1)</div>
+      <h2 class="heading">Что такое GIL (Global Interpreter Lock)?</h2>
+      <p class="lede">Представьте <b>кухню с 4 поварами (потоками), но на всю кухню есть только ОДИН нож (GIL)</b>. Пока Повар №1 режет овощи, остальные трое <b>ждут, пока он отдаст нож</b>. Даже если у компьютера 16 ядер, Python-код в одну секунду выполняет <b>только ОДИН поток</b>.</p>
+    </div>
+    <div class="flow" style="margin-top:0.5vh; margin-bottom:1.8vh;">
+      <div class="box ok"><div class="t">Поток 1</div><div class="s">взял «нож» (GIL) →<br>выполняет Python-код</div></div>
+      <div class="link"><span>~5 мс или ждёт сеть</span></div>
+      <div class="box acc"><div class="t">🔒 GIL (один на процесс)</div><div class="s">глобальный замок<br>интерпретатора CPython</div></div>
+      <div class="link"><span>передал «нож»</span></div>
+      <div class="box no"><div class="t">Поток 2</div><div class="s">ждал очереди →<br>теперь его ход!</div></div>
+    </div>
+    <div class="grid grid-3" style="margin-top:1.2vh;">
+      <div class="card">
+        <h3>Зачем его вообще придумали?</h3>
+        <p>Внутри CPython каждый объект считает, сколько переменных на него ссылаются (<code>refcount</code>). Если бы 2 потока одновременно меняли это число без замка, счётчик бы сломался — и программа упала или потеряла память.</p>
+      </div>
+      <div class="card">
+        <h3>Почему один замок, а не много?</h3>
+        <p>Поставить <b>один общий замок</b> на весь интерпретатор оказалось намного проще и быстрее для обычных однопоточных программ, а ещё упростило подключение C-библиотек (NumPy, OpenCV, PyTorch).</p>
+      </div>
+      <div class="card">
+        <h3>Важно: GIL есть в CPython</h3>
+        <p>GIL — особенность стандартного интерпретатора <b>CPython</b>, а не самого языка. С <b>Python 3.13+</b> (PEP 703) появилась экспериментальная сборка без GIL (<code>free-threaded</code>), но по умолчанию GIL всё ещё включён.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 16 HOW GIL WORKS (PART 2 - MECHANICS & CODE) -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · Как это работает на практике (часть 2)</div>
+      <h2 class="heading">Как потоки передают GIL и что это значит для кода?</h2>
+      <p class="lede">Поток <b>не держит GIL вечно</b>. Он отдаёт «нож» другому потоку в двух случаях: <b>1)</b> прошло ~5 миллисекунд работы (интерпретатор просит уступить очередь); <b>2)</b> поток начал <b>ждать внешнюю операцию</b> (ответ сайта, чтение файла, <code>time.sleep</code>).</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">gil_example.py — наглядный эксперимент</div>
+        <pre class="code sm" data-lang="py">import threading, time
+
+# 1. Чистые вычисления (потоки бьются за один GIL):
+def heavy_calc():
+    total = sum(i * i for i in range(10_000_000))
+
+# 2. Ожидание (во время sleep / сети поток ОТДАЁТ GIL!):
+def wait_network():
+    time.sleep(1)   # GIL отпущен -> другие потоки работают!
+
+# Два потока heavy_calc() займут столько же, сколько 1 (по очереди).
+# Два потока wait_network() займут ~1 сек вместо 2 (параллельно)!
+t1 = threading.Thread(target=wait_network)
+t2 = threading.Thread(target=wait_network)
+t1.start(); t2.start(); t1.join(); t2.join()</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Если код считает сам (циклы, математика на Python)</b> — потоки просто работают <b>по очереди</b> по 5 мс, как один повар с одним ножом. Чтобы задействовать все ядра CPU, нужны <b>процессы (<code>multiprocessing</code>)</b> — у каждого процесса свой отдельный GIL!</span></li>
+          <li><span class="mk"></span><span><b>Если код ждёт сеть, базу или файлы</b> — пока Повар №1 ждёт, пока закипит вода (<code>sleep</code>/HTTP), он <b>кладет нож на стол</b>, и Повар №2 спокойно режет. Потоки дают отличный выигрыш!</span></li>
+          <li><span class="mk"></span><span><b>Частый миф: «GIL делает код потокобезопасным»</b> — <b>НЕТ!</b> Поток может отдать GIL ровно посередине <code>x += 1</code>. Для защиты общих переменных всё равно нужен <code>threading.Lock()</code>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 17 REFERENCE COUNTING -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · Сборка мусора (часть 1)</div>
+      <h2 class="heading">Reference Counting — подсчёт ссылок</h2>
+      <p class="lede">В Python вам не нужно вручную освобождать память (как в C). Главный механизм — <b>подсчёт ссылок</b>: у каждого объекта внутри хранится число <code>refcount</code> — сколько переменных или контейнеров сейчас на него указывают.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">refcount_demo.py</div>
+        <pre class="code sm" data-lang="py">import sys
+
+a = [1, 2, 3]          # refcount = 1 (ссылается `a`)
+print(sys.getrefcount(a))  # выведет 2 (+1 временная от вызова!)
+
+b = a                  # refcount = 2 (`a` и `b`)
+box = [a]              # refcount = 3 (`a`, `b`, элемент списка)
+
+del b                  # refcount = 2
+box.clear()            # refcount = 1
+del a                  # refcount = 0 -&gt; ПАМЯТЬ ОСВОБОЖДЕНА СРАЗУ!</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Что увеличивает счётчик?</b> Присваивание <code>b = a</code>, добавление в список/словарь <code>box.append(a)</code>, передача аргументом в функцию.</span></li>
+          <li><span class="mk"></span><span><b>Что уменьшает счётчик?</b> <code>del b</code>, выход из функции (удаляются локальные переменные), переприсваивание <code>a = None</code>, удаление из списка.</span></li>
+          <li><span class="mk"></span><span><b>Когда <code>refcount == 0</code></b> — объект уничтожается <b>мгновенно</b>, без пауз!</span></li>
+          <li><span class="mk"></span><span><b>А почему <code>sys.getrefcount(a)</code> показал 2 вместо 1?</b> Потому что сама передача <code>a</code> внутрь функции <code>getrefcount(a)</code> создала на мгновение вторую ссылку.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Слабое место подсчёта ссылок</span>Если объект <code>A</code> ссылается на <code>B</code>, а <code>B</code> ссылается обратно на <code>A</code> — их счётчики <b>никогда не станут 0</b>, даже если удалить все внешние переменные! Для этого в Python есть второй механизм — <b>циклический GC</b>.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 18 CYCLIC GC -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · Сборка мусора (часть 2)</div>
+      <h2 class="heading">Циклические ссылки и Generational GC</h2>
+      <p class="lede">Второй механизм памяти в CPython — <b>циклический сборщик мусора (Generational GC)</b>. Он следит за контейнерами (<code>list</code>, <code>dict</code>, объектами классов), периодически находит «островки» замкнутых друг на друга объектов и удаляет их.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">cyclic_gc.py</div>
+        <pre class="code sm" data-lang="py">import gc
+
+class Node:
+    def __init__(self, name):
+        self.name = name
+        self.friend = None
+
+a = Node("A")
+b = Node("B")
+a.friend = b      # A -&gt; B  (refcount B = 2)
+b.friend = a      # B -&gt; A  (refcount A = 2)
+
+del a, b          # внешние ссылки удалены!
+# НО: A держит B (ref=1), B держит A (ref=1). Refcount бессилен!
+
+removed = gc.collect()  # запускаем циклический GC вручную
+print("GC удалил объектов:", removed)</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>3 поколения (0, 1, 2)</b>: все новые объекты попадают в <b>Поколение 0</b>. Большинство объектов живёт недолго (временные списки, словари), поэтому 0-е поколение чистится <b>чаще всего</b>.</span></li>
+          <li><span class="mk"></span><span>Объекты, которые «выжили» после чистки 0-го поколения, переходят в <b>Поколение 1</b>, а затем в <b>Поколение 2</b> (проверяется реже всех).</span></li>
+          <li><span class="mk"></span><span><b>Как GC находит цикл?</b> Он временно вычитает внутренние ссылки между объектами. Если у кого-то осталось <code>0</code> ссылок извне — значит, до этой группы уже нельзя добраться, и её можно безопасно удалить.</span></li>
+          <li><span class="mk"></span><span><b>Важно</b>: <code>int</code> и <code>str</code> не могут ссылаться на другие объекты, поэтому GC их даже не отслеживает — только refcount!</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 19 __DEL__ -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · Финализаторы</div>
+      <h2 class="heading">Что такое __del__ и почему на него не стоит полагаться?</h2>
+      <p class="lede"><b><code>__del__(self)</code></b> — метод-финализатор, который Python вызывает <b>перед самым удалением объекта из памяти</b> (когда <code>refcount</code> упал до 0 или сработал GC). Звучит удобно для закрытия файлов — но на практике это ловушка.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <span class="tag-bad">ПЛОХО: закрывать ресурсы в __del__</span>
+        <pre class="code bad sm" data-lang="py">class BadFile:
+    def __init__(self, path):
+        self.f = open(path, "w")
+
+    def __del__(self):
+        # Когда это вызовется? Может, через час, а может — никогда!
+        self.f.close()</pre>
+        <span class="tag-good" style="margin-top:10px;">ХОРОШО: контекстный менеджер with</span>
+        <pre class="code good sm" data-lang="py">class GoodFile:
+    def __init__(self, path): self.path = path
+    def __enter__(self):
+        self.f = open(self.path, "w"); return self.f
+    def __exit__(self, *args):
+        self.f.close()   # закроется ГАРАНТИРОВАННО сразу!
+
+with GoodFile("log.txt") as f:
+    f.write("ok")</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>1. Непредсказуемое время вызова</b>: если объект попал в циклическую ссылку или на него осталась случайная ссылка (например, в traceback исключения), <code>__del__</code> не вызовется вовремя — файлы и соединения к БД утекут.</span></li>
+          <li><span class="mk"></span><span><b>2. Хаос при завершении программы</b>: при выходе из Python модули и глобальные переменные уже могут быть очищены (стали <code>None</code>), и <code>__del__</code> просто упадёт.</span></li>
+          <li><span class="mk"></span><span><b>3. Ошибки проглатываются</b>: исключение внутри <code>__del__</code> не останавливает программу, а лишь печатает предупреждение в <code>stderr</code>.</span></li>
+          <li><span class="mk"></span><span><b>4. Другие реализации</b> (PyPy) вообще не используют refcount — там <code>__del__</code> срабатывает с большой задержкой.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 20 SHALLOW VS DEEP COPY -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Память и GIL · Копирование объектов</div>
+      <h2 class="heading">Shallow copy (copy.copy) vs Deep copy (copy.deepcopy)</h2>
+      <p class="lede">В Python присваивание <code>b = a</code> вообще <b>не копирует</b> объект — оно лишь клеит второй ярлык на ту же коробку. А когда нужно скопировать, важно понимать, что происходит с <b>вложенными</b> объектами.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">copy_demo.py</div>
+        <pre class="code sm" data-lang="py">import copy
+
+orig = [[1, 2], [3, 4]]
+
+ref  = orig                  # 1. Просто ссылка на тот же список
+shal = copy.copy(orig)       # 2. Поверхностная копия (или orig[:])
+deep = copy.deepcopy(orig)   # 3. Глубокая копия
+
+# Добавляем элемент ВО ВЛОЖЕННЫЙ список:
+orig[0].append(99)
+
+print("orig:", orig)  # [[1, 2, 99], [3, 4]]
+print("ref :", ref)   # [[1, 2, 99], [3, 4]] &lt;- тот же объект
+print("shal:", shal)  # [[1, 2, 99], [3, 4]] &lt;- вложенный ОБЩИЙ!
+print("deep:", deep)  # [[1, 2], [3, 4]]     &lt;- полностью независим!</pre>
+      </div>
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Поверхностная копия (<code>copy.copy</code>, <code>lst.copy()</code>, <code>lst[:]</code>)</b>: создаёт <b>новый внешний список</b>, но внутрь кладёт <b>ссылки на те же самые вложенные списки</b>. Быстро, но опасно для вложенных структур!</span></li>
+          <li><span class="mk"></span><span><b>Глубокая копия (<code>copy.deepcopy</code>)</b>: рекурсивно обходит всё дерево и копирует <b>каждый вложенный изменяемый объект</b>. Изменения в <code>orig</code> никак не затронут <code>deep</code>.</span></li>
+          <li><span class="mk"></span><span><b>Как <code>deepcopy</code> не зависает на циклах?</b> Он ведёт словарь <code>memo</code> уже скопированных <code>id</code> — если встречает объект повторно, берёт готовую копию.</span></li>
+          <li><span class="mk"></span><span><b>Цена</b>: <code>deepcopy</code> сильно медленнее <code>copy</code> — используйте его только когда реально есть изменяемая вложенность.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+
+<!-- 21 SECTION 03 -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 03</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">async / await<br>и Event Loop в Python</h2>
+    <ul class="topics">
+      <li>Синхронно vs Асинхронно (с нуля)</li>
+      <li>Что такое async и await, можно ли по отдельности</li>
+      <li>Event Loop — как он работает под капотом</li>
+      <li>async/await vs threading vs multiprocessing</li>
+    </ul>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 22 SYNC VS ASYNC -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Асинхронность · База с нуля</div>
+      <h2 class="heading">Что такое синхронно, а что — асинхронно?</h2>
+      <p class="lede">Представьте <b>бариста в кофейне</b>. <b>Синхронно</b>: поставил вариться кофе (2 мин) и стоит, не двигаясь, пока не сварится, и только потом принимает следующий заказ (3 заказа = 6 мин). <b>Асинхронно</b>: запустил кофемашину → пока варится, принял 2-й и 3-й заказ → всё готово за 2 минуты!</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <span class="tag-bad">СИНХРОННО · 6 СЕКУНД (по очереди)</span>
+        <pre class="code bad sm" data-lang="py">import time
+
+def brew(order: str):
+    print(f"Старт: {order}")
+    time.sleep(2)          # стоим и НИЧЕГО не делаем 2 сек
+    print(f"Готов: {order}")
+
+brew("Латте")              # ждём 2 сек...
+brew("Раф")                # ещё 2 сек...
+brew("Эспрессо")           # ещё 2 сек -&gt; ИТОГО 6 сек!</pre>
+      </div>
+      <div class="col">
+        <span class="tag-good">АСИНХРОННО · 2 СЕКУНДЫ (вперемешку)</span>
+        <pre class="code good sm" data-lang="py">import asyncio
+
+async def brew(order: str):
+    print(f"Старт: {order}")
+    await asyncio.sleep(2) # «я жду 2 сек, бери другую задачу!»
+    print(f"Готов: {order}")
+
+async def main():
+    # Запускаем 3 заказа одновременно в одном потоке:
+    await asyncio.gather(
+        brew("Латте"), brew("Раф"), brew("Эспрессо")
+    )
+
+asyncio.run(main())        # ИТОГО ~2 сек вместо 6!</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Главная идея</span>Асинхронность — это <b>НЕ ускорение одной задачи</b>, а <b>умение не простаивать впустую</b>, пока мы ждём внешний ответ (сеть, базу данных, таймер, чтение файла). При этом всё работает в <b>одном потоке</b>!</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 23 ASYNC AND AWAIT SEPARATELY -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Асинхронность · Вопрос 2</div>
+      <h2 class="heading">Что такое async и await? Можно ли по отдельности?</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b><code>async def</code></b> объявляет <b>корутину</b> — особую функцию, которую можно поставить на паузу и продолжить позже. Простой вызов <code>get_data()</code> <b>НЕ запускает код</b>, а возвращает объект корутины!</span></li>
+          <li><span class="mk"></span><span><b><code>await</code></b> — точка паузы: «запусти эту асинхронную операцию, а пока она ждёт — отдай управление другим задачам, потом верни мне результат».</span></li>
+          <li><span class="mk"></span><span><b><code>async</code> без <code>await</code> — МОЖНО</b> (синтаксически валидно), например для совместимости с интерфейсом. Но функция не будет отдавать управление другим задачам.</span></li>
+          <li><span class="mk"></span><span><b><code>await</code> без <code>async def</code> — НЕЛЬЗЯ!</b> Python сразу выдаст <b><code>SyntaxError: 'await' outside function</code></b> (исключение — интерактивный REPL / Jupyter с top-level await).</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="code-label">async_await_rules.py</div>
+        <pre class="code sm" data-lang="py">import asyncio
+
+# 1. async БЕЗ await — валидно, но без пауз:
+async def constant() -&gt; int:
+    return 42
+
+# 2. Частая ошибка новичка — забыть await:
+coro = constant()
+print(coro)    # &lt;coroutine object constant at 0x...&gt; (НЕ 42!)
+coro.close()   # чтобы не было RuntimeWarning
+
+# 3. await вне async def -&gt; SyntaxError!
+# res = await constant()
+
+# 4. Правильный запуск с самого верхнего уровня:
+async def main():
+    val = await constant()   # вот теперь получили 42!
+    print("Результат:", val)
+
+asyncio.run(main())</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Как объяснить на собеседовании</span><code>async def</code> помечает функцию как «умеющую ставиться на паузу», а <code>await</code> — это сама кнопка «пауза». Нельзя нажать «пауза» в обычной функции, которая не умеет приостанавливаться!</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 24 EVENT LOOP -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Асинхронность · Вопрос 3</div>
+      <h2 class="heading">Event Loop — что это и как работает?</h2>
+      <p class="lede"><b>Event Loop (цикл событий)</b> — это главный <b>дирижёр / диспетчер</b> в <code>asyncio</code>. Это бесконечный цикл в одном потоке, который хранит очередь задач, запускает готовую задачу до ближайшего <code>await</code>, отдаёт I/O-ожидание операционной системе (<code>epoll</code> / <code>kqueue</code>) и сразу берёт следующую готовую задачу.</p>
+    </div>
+    <div class="flow" style="margin-top:0.3vh; margin-bottom:1.6vh;">
+      <div class="box acc"><div class="t">Event Loop</div><div class="s">берёт Task 1<br>из очереди готовых</div></div>
+      <div class="link"><span>run</span></div>
+      <div class="box"><div class="t">Task 1 → await</div><div class="s">упёрлась в I/O:<br>ставим на паузу</div></div>
+      <div class="link"><span>переключение</span></div>
+      <div class="box ok"><div class="t">Task 2 работает</div><div class="s">пока ОС ждёт сокет<br>для Task 1</div></div>
+      <div class="link"><span>I/O готов!</span></div>
+      <div class="box acc"><div class="t">Возврат к Task 1</div><div class="s">продолжаем ровно<br>со следующей строки</div></div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">event_loop_trace.py</div>
+        <pre class="code sm" data-lang="py">import asyncio
+
+async def task(name: str, delay: float):
+    print(f"1. {name}: старт")
+    await asyncio.sleep(delay)    # пауза -> управление в Event Loop
+    print(f"2. {name}: финиш")
+
+async def main():
+    # create_task регистрирует задачи в Event Loop:
+    t1 = asyncio.create_task(task("A", 1.0))
+    t2 = asyncio.create_task(task("B", 0.3))
+    await t1; await t2
+
+asyncio.run(main())</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">Порядок вывода (разбор по шагам)</div>
+        <div class="out" style="margin-top:0; color:var(--text);">1. A: старт   ← Loop запустил A до await (пауза 1.0с)
+1. B: старт   ← Loop тут же переключился на B (пауза 0.3с)
+2. B: финиш   ← Через 0.3с проснулась B и завершилась
+2. A: финиш   ← Через 1.0с проснулась A и завершилась</div>
+        <ul class="plain" style="margin-top:1vh;">
+          <li><span class="mk"></span><span><b><code>asyncio.run(main())</code></b> сам создаёт Event Loop, запускает <code>main()</code> и аккуратно закрывает loop в конце.</span></li>
+          <li><span class="mk"></span><span>Такая многозадачность называется <b>кооперативной</b>: задачи сами добровольно уступают процессор в точках <code>await</code>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 25 COMPARISON -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Асинхронность · Вопрос 4 (финальное сравнение)</div>
+      <h2 class="heading">async/await vs threading vs multiprocessing</h2>
+    </div>
+    <table class="cmp" style="margin-top:0.5vh;">
+      <tr>
+        <th>Критерий</th>
+        <th><code>async / await</code> (asyncio)</th>
+        <th><code>threading</code> (потоки)</th>
+        <th><code>multiprocessing</code> (процессы)</th>
+      </tr>
+      <tr>
+        <td><b>Потоки / процессы</b></td>
+        <td>1 поток, 1 процесс</td>
+        <td>N потоков ОС, 1 процесс</td>
+        <td>N процессов ОС (разные ядра)</td>
+      </tr>
+      <tr>
+        <td><b>Кто переключает</b></td>
+        <td>Сам код в точках <code>await</code> (кооперативно)</td>
+        <td>Операционная система (вытесняюще)</td>
+        <td>Операционная система (параллельно)</td>
+      </tr>
+      <tr>
+        <td><b>Влияние GIL</b></td>
+        <td>Не мешает I/O, но 1 ядро</td>
+        <td>Мешает CPU-bound, отпускается на I/O</td>
+        <td class="ok">Обходит GIL (у каждого свой!)</td>
+      </tr>
+      <tr>
+        <td><b>Сколько задач тянет</b></td>
+        <td class="ok">Десятки тысяч (дёшево по RAM)</td>
+        <td>Десятки–сотни (стек потока ~МБ)</td>
+        <td>По числу ядер CPU (обычно 4–16)</td>
+      </tr>
+      <tr>
+        <td><b>Риск гонок данных</b></td>
+        <td class="ok">Минимальный (только через <code>await</code>)</td>
+        <td class="no">Высокий (нужны <code>Lock</code>)</td>
+        <td class="ok">Память изолирована (обмен через <code>Queue</code>)</td>
+      </tr>
+      <tr>
+        <td><b>Идеально для</b></td>
+        <td>FastAPI, боты, парсеры, WebSockets, тысячи HTTP/БД-запросов</td>
+        <td>I/O со старыми синхронными библиотеками (<code>requests</code>, файлы)</td>
+        <td>Математика, ML-предобработка, видео/фото, криптография</td>
+      </tr>
+    </table>
+    <div class="callout green"><span class="callout-label">Шпаргалка выбора в одну строчку</span><b>Много сетевого I/O + есть async-драйверы</b> → <code>asyncio</code> · <b>I/O + только sync-код</b> → <code>threading</code> · <b>Тяжёлые вычисления на CPU</b> → <code>multiprocessing</code>.</div>
+  </div>
+  <div class="folio"></div><div class="progress" data-progress></div>
+</section>
+
+<!-- 26 CLOSING -->
+<section class="slide closing">
+  <div class="brandmark"><span class="dot"></span>KIRO TEAM · PYTHON ADVANCED</div>
+  <div class="slide-inner">
+    <div class="kicker">Итог встречи</div>
+    <h1>Главное, что нужно<br>запомнить на интервью</h1>
+    <ul class="plain" style="margin-top:2.4vh; max-width:74ch;">
+      <li><span class="mk"></span><span><b>Ссылки и переменные:</b> переменная — ярлык на объект. <code>x = 10</code> перепривязывает ярлык, а <code>x.append(3)</code> меняет сам общий объект.</span></li>
+      <li><span class="mk"></span><span><b>ООП:</b> 4 принципа (инкапсуляция, наследование, полиморфизм, абстракция); <code>@classmethod</code>/<code>@staticmethod</code>; <code>@property</code> защищает атрибуты; <code>__eq__</code> требует <code>__hash__</code>; <code>ABC</code> задаёт обязательный контракт.</span></li>
+      <li><span class="mk"></span><span><b>Память и GIL:</b> GIL — 1 поток Python в момент времени (отпускается при ожидании сети/диска); память чистят <b>refcount + циклический GC</b>; ресурсы закрываем через <code>with</code>, а не <code>__del__</code>; для вложенных структур — <code>deepcopy</code>.</span></li>
+      <li><span class="mk"></span><span><b>Асинхронность:</b> <code>async/await</code> + <b>Event Loop</b> позволяют одному потоку обслуживать тысячи I/O-задач без простоя.</span></li>
+    </ul>
+  </div>
+  <div class="folio"></div>
+</section>
+
+</div>
+
+<script>
+
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const deck = document.getElementById('deck');
+  const total = String(slides.length).padStart(2,'0');
+  slides.forEach((s,i)=>{
+    const f = s.querySelector('.folio');
+    if(f) f.innerHTML = '<span class="n">'+String(i+1).padStart(2,'0')+'</span><span class="sep">/</span><span>'+total+'</span>';
+  });
+  document.querySelectorAll('[data-progress]').forEach(holder=>{
+    slides.forEach((s,i)=>{
+      const p = document.createElement('div');
+      p.className = 'pip';
+      p.dataset.index = i;
+      holder.appendChild(p);
+    });
+  });
+  function setActive(idx){
+    document.querySelectorAll('.pip').forEach(p=>p.classList.toggle('active', Number(p.dataset.index)===idx));
+  }
+  const io = new IntersectionObserver((es)=>{
+    es.forEach(e=>{ if(e.isIntersecting) setActive(slides.indexOf(e.target)); });
+  }, { root: deck, threshold: 0.55 });
+  slides.forEach(s=>io.observe(s));
+  setActive(0);
+
+  function cur(){
+    const st = deck.scrollTop; let b = 0, bd = Infinity;
+    slides.forEach((s,i)=>{ const d = Math.abs(s.offsetTop - st); if(d < bd){ bd = d; b = i; } });
+    return b;
+  }
+  function goTo(i){
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[i].scrollIntoView({ behavior: 'smooth' });
+  }
+  document.getElementById('navDown').addEventListener('click', ()=> goTo(cur()+1));
+  document.getElementById('navUp').addEventListener('click', ()=> goTo(cur()-1));
+  window.addEventListener('keydown', (e)=>{
+    if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); goTo(cur()+1); }
+    else if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); goTo(cur()-1); }
+    else if(e.key === 'Home'){ e.preventDefault(); goTo(0); }
+    else if(e.key === 'End'){ e.preventDefault(); goTo(slides.length-1); }
+  });
+
+  const PY_KW = ['def','if','elif','else','for','while','in','return','break','continue',
+    'import','from','as','True','False','None','and','or','not','class','pass','try','except',
+    'finally','with','lambda','is','raise','yield','nonlocal','global','async','await','del','assert'];
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function mk(code, lang){
+    let h = esc(code); const t = [];
+    const enc = i => String(i).replace(/\d/g, d => String.fromCharCode(0xE010 + +d));
+    const st = cls => m => { t.push('<span class="'+cls+'">'+m+'</span>'); return '\uE000'+enc(t.length-1)+'\uE001'; };
+    if(lang === 'py'){
+      h = h.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, st('str'));
+      h = h.replace(/#.*$/gm, st('com'));
+      h = h.replace(new RegExp('\\b('+PY_KW.join('|')+')\\b','g'), st('kw'));
+      h = h.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*(?=\()/g, st('fn'));
+      h = h.replace(/\b\d+(\.\d+)?\b/g, st('num'));
+    }
+    return h.replace(/\uE000([\uE010-\uE019]+)\uE001/g, (_,s)=>t[+[...s].map(c=>c.charCodeAt(0)-0xE010).join('')]);
+  }
+  document.querySelectorAll('pre.code[data-lang]').forEach(b=>{ b.innerHTML = mk(b.textContent, b.dataset.lang); });
+})();
+
+</script>
+</body>
+</html>

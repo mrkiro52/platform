@@ -627,13 +627,22 @@ router.delete('/admin/planner/:id', requireAdmin, (req, res) => {
 
 // ── Записи встреч (студенты читают, главный админ управляет) ──────────────
 
+function parseVideoUrls(raw) {
+  return String(raw || '')
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean)
+}
+
 function mapRecordingRow(row) {
+  const videoUrls = parseVideoUrls(row.video_url)
   return {
     id: row.id,
     title: row.title,
     description: row.description || '',
     date: row.date || '',
     videoUrl: row.video_url,
+    videoUrls,
     createdAt: row.created_at,
   }
 }
@@ -671,9 +680,12 @@ router.post('/admin/recordings', requireAdmin, (req, res) => {
     const title = String(req.body?.title || '').trim().slice(0, 300)
     const description = String(req.body?.description || '').trim().slice(0, 5000)
     const date = String(req.body?.date || '').trim().slice(0, 40)
-    const videoUrl = String(req.body?.videoUrl || '').trim().slice(0, 1000)
+    const urls = parseVideoUrls(req.body?.videoUrl)
+    const videoUrl = urls.join('\n').slice(0, 2000)
     if (!title) return res.status(400).json({ message: 'Укажи название встречи' })
-    if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return res.status(400).json({ message: 'Ссылка на видео должна начинаться с http:// или https://' })
+    if (!urls.length || !urls.every(u => /^https?:\/\//i.test(u))) {
+      return res.status(400).json({ message: 'Каждая ссылка на видео должна начинаться с http:// или https://' })
+    }
     const now = new Date().toISOString()
     const info = db.prepare(`
       INSERT INTO winter_recordings (title, description, date, video_url, created_at)
@@ -693,9 +705,13 @@ router.patch('/admin/recordings/:id', requireAdmin, (req, res) => {
     const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 300) : row.title
     const description = req.body?.description !== undefined ? String(req.body.description).trim().slice(0, 5000) : row.description
     const date = req.body?.date !== undefined ? String(req.body.date).trim().slice(0, 40) : row.date
-    const videoUrl = req.body?.videoUrl !== undefined ? String(req.body.videoUrl).trim().slice(0, 1000) : row.video_url
+    const rawVideo = req.body?.videoUrl !== undefined ? req.body.videoUrl : row.video_url
+    const urls = parseVideoUrls(rawVideo)
+    const videoUrl = urls.join('\n').slice(0, 2000)
     if (!title) return res.status(400).json({ message: 'Название не может быть пустым' })
-    if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return res.status(400).json({ message: 'Ссылка на видео должна начинаться с http:// или https://' })
+    if (!urls.length || !urls.every(u => /^https?:\/\//i.test(u))) {
+      return res.status(400).json({ message: 'Каждая ссылка на видео должна начинаться с http:// или https://' })
+    }
     db.prepare(`
       UPDATE winter_recordings
          SET title = ?, description = ?, date = ?, video_url = ?

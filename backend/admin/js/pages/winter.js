@@ -1439,8 +1439,8 @@ const WinterRecordingsPage = {
         </div>
         <h3 class="wrec-admin-title">${esc(r.title)}</h3>
         ${r.description ? `<p class="wrec-admin-desc">${esc(r.description)}</p>` : '<p class="wr-empty">Без описания</p>'}
-        <a class="wrec-admin-url" href="${esc(r.videoUrl)}" target="_blank" rel="noopener">
-          ${icon('video', 14)}<span>${esc(r.videoUrl)}</span>
+        <a class="wrec-admin-url" href="${esc((r.videoUrls && r.videoUrls[0]) || r.videoUrl)}" target="_blank" rel="noopener">
+          ${icon('video', 14)}<span>${esc(r.videoUrls && r.videoUrls.length > 1 ? `${r.videoUrls.length} части · ${r.videoUrls[0]}` : r.videoUrl)}</span>
         </a>
       </article>`).join('')}</div>`
   },
@@ -1460,8 +1460,8 @@ const WinterRecordingsPage = {
           <input id="wrec-date-in" type="date" value="${esc(item ? (item.date || '') : today)}"/>
         </div>
         <div class="field">
-          <label for="wrec-url-in">Ссылка на видео</label>
-          <input id="wrec-url-in" type="url" value="${esc(item?.videoUrl || '')}" placeholder="https://s3.regru.cloud/kirocamp/..." maxlength="1000" required autocomplete="off"/>
+          <label for="wrec-url-in">Ссылки на видео (если частей несколько — по одной на строку)</label>
+          <textarea id="wrec-url-in" rows="2" placeholder="https://s3.regru.cloud/kirocamp/part1.mp4&#10;https://s3.regru.cloud/kirocamp/part2.mp4" maxlength="2000" required>${esc(item?.videoUrl || '')}</textarea>
         </div>
         <div class="field">
           <label for="wrec-desc-in">Описание</label>
