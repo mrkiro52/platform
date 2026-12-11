@@ -97,7 +97,7 @@ const KIND_STYLE = {
   code:  { bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.3)',  text: '#f87171', label: 'Кодинг' },
 }
 
-function Q({ n, kind = 'one', question, promptCode, options, children }) {
+function Q({ n, kind = 'one', question, promptCode, promptImage, options, children }) {
   const [open, setOpen] = useState(false)
   const s = KIND_STYLE[kind]
   return (
@@ -111,9 +111,14 @@ function Q({ n, kind = 'one', question, promptCode, options, children }) {
         <span style={{ color: 'var(--text-primary)', fontSize: 'clamp(13.5px, 2.2vw, 15px)', fontWeight: 600, lineHeight: 1.5, flex: 1 }}>{question}</span>
         <span style={{ color: open ? 'var(--accent-lime)' : 'var(--text-tertiary)', fontSize: 18, flexShrink: 0, lineHeight: 1, marginTop: 2, transition: 'transform 0.2s', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}>⌄</span>
       </button>
-      {(promptCode || (options && options.length > 0)) && (
+      {(promptCode || promptImage || (options && options.length > 0)) && (
         <div style={{ padding: '0 18px 14px 18px' }}>
           {promptCode && <Code code={promptCode} />}
+          {promptImage && (
+            <div style={{ margin: '0 0 12px', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-color)', background: '#fff', maxWidth: 680 }}>
+              <img src={promptImage} alt={question} style={{ display: 'block', width: '100%', height: 'auto' }} loading="lazy" />
+            </div>
+          )}
           {options && options.length > 0 && <Opts items={options} reveal={open} />}
         </div>
       )}
@@ -566,6 +571,7 @@ DENSE_RANK() -> 1, 1, 2   -- без пропуска`} />
         n={18}
         kind="one"
         question="На изображении показаны ROC-кривые двух моделей. Какую модель следует выбрать, если важнее общее качество ранжирования?"
+        promptImage="/likebezy/avito-winter-roc.jpg"
         options={[
           ['Модель A', false],
           ['Модель B', true],
