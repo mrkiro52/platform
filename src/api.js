@@ -142,6 +142,11 @@ export const api = {
   pythonTrainer: () => req('/api/python-trainer'),
   savePythonTask: (id, answer) => req('/api/python-trainer/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify({ answer }) }),
 
+  // Python Arena: игровой прогресс по главам и уровням
+  arenaProgress:      ()              => req('/api/python-arena'),
+  arenaCompleteLevel: (levelId, code) => req(`/api/python-arena/levels/${encodeURIComponent(levelId)}`, { method: 'PUT', body: JSON.stringify({ code }) }),
+  arenaReset:         (confirm)       => req('/api/python-arena', { method: 'DELETE', body: JSON.stringify({ confirm }) }),
+
   // SQL-тренажёр: задания, схема базы и выполнение запросов
   sqlTrainer:   ()             => req('/api/sql-trainer'),
   sqlRun:       (sql, taskId)  => req('/api/sql-trainer/run', { method: 'POST', body: JSON.stringify({ sql, taskId }) }),

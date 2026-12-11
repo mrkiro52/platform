@@ -47,6 +47,7 @@ const WinterRecordingsPage = lazy(() => import('./pages/winter/WinterRecordingsP
 const WinterPresentationPage = lazy(() => import('./pages/winter/WinterPresentationPage'))
 
 const SqlTableView = lazy(() => import('./pages/trainings/SqlTableView'))
+const PythonArenaPage = lazy(() => import('./arena/PythonArenaPage'))
 
 function TheoryRoute() {
   const { day } = useParams()
@@ -184,6 +185,7 @@ export default function AppShell({ user, onLogout }) {
             <Route path="/likebezy"   element={<LikebezyPage user={user} />} />
             <Route path="/likebezy/:id" element={<LikebezyPage user={user} />} />
             <Route path="/antireels" element={<AntiReels />} />
+            <Route path="/python-arena" element={<Winter><PythonArenaPage user={user} /></Winter>} />
             <Route path="/entrance" element={<Suspense fallback={<EntranceLoading />}><Entrance key={user?.id} user={user} /></Suspense>} />
             <Route path="/autumn-camp" element={<AutumnCampPage user={user} />} />
             <Route path="/autumn-camp/program" element={<AutumnProgramPage user={user} />} />

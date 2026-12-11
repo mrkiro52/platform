@@ -26,6 +26,7 @@ function getTitle(pathname) {
   if (pathname.startsWith('/messages'))          return 'Сообщения'
   if (pathname.startsWith('/u/'))                return 'Профиль участника'
   if (pathname.startsWith('/dating'))            return 'Знакомства'
+  if (pathname.startsWith('/python-arena'))      return 'Python Arena'
   return PATH_TITLES[pathname] || ''
 }
 

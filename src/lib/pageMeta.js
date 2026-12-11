@@ -24,6 +24,7 @@ const SECTIONS = [
   ['/winter-camp/vacancies', 'Вакансии'],
   ['/winter-camp/m/', 'Winter Camp · программа'],
   ['/winter-camp', 'Winter Camp'],
+  ['/python-arena', 'Python Arena'],
   ['/autumn-camp/block/deep', 'Углубляемся'],
   ['/autumn-camp/block/algo', 'Алгособес'],
   ['/autumn-camp/block/career', 'Карьера'],

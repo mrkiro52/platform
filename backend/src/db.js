@@ -1619,6 +1619,24 @@ function migrate() {
       console.log('✅ Migration 59 completed: seeded Dec 6 Python interview recording (2 parts)')
     }).immediate()
   }
+  // Миграция 60: прогресс игроков в Python Arena
+  if (db.pragma('user_version', { simple: true }) < 60) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 60) return
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS python_arena_progress (
+          user_id      INTEGER NOT NULL,
+          level_id     TEXT    NOT NULL,
+          code         TEXT    NOT NULL DEFAULT '',
+          completed_at TEXT    NOT NULL,
+          PRIMARY KEY (user_id, level_id),
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+      `)
+      db.pragma('user_version = 60')
+      console.log('✅ Migration 60 completed: added python_arena_progress')
+    }).immediate()
+  }
 }
 
 migrate()
