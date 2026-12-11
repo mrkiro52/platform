@@ -11,6 +11,7 @@ const PythonTimeLikbez = lazy(() => import('./likebezy/PythonTimeLikbez'))
 const ItCareer2026Likbez = lazy(() => import('./likebezy/ItCareer2026Likbez'))
 const BackendInterviewLikbez = lazy(() => import('./likebezy/BackendInterviewLikbez'))
 const AvitoMlTestLikbez = lazy(() => import('./likebezy/AvitoMlTestLikbez'))
+const AvitoMlTestWinterLikbez = lazy(() => import('./likebezy/AvitoMlTestWinterLikbez'))
 const ItMarketLikbez = lazy(() => import('./likebezy/ItMarketLikbez'))
 
 const LIKEBEZY = [
@@ -28,8 +29,8 @@ const LIKEBEZY = [
   },
   {
     id: 'avito-ml-test',
-    title: 'Отборочный тест Avito ML Bootcamp',
-    subtitle: 'Разбор всех 23 заданий: правильные ответы и объяснения, почему именно они',
+    title: 'Отборочный тест Avito ML Bootcamp: разбор всех 23 заданий (осень 2026)',
+    subtitle: 'Разбор всех 23 заданий: варианты ответов, правильные ответы и объяснения, почему именно они',
     tag: 'ML',
     level: 'Стажировка · отбор',
     time: '~45 мин',
@@ -37,6 +38,18 @@ const LIKEBEZY = [
     questions: 23,
     topics: ['Python', 'Pandas', 'SQL и оконные функции', 'Утечки данных', 'Метрики и валидация', 'Задачи на код'],
     component: AvitoMlTestLikbez,
+  },
+  {
+    id: 'avito-ml-test-winter',
+    title: 'Отборочный тест Avito ML Bootcamp: разбор всех 23 заданий (зима 2026)',
+    subtitle: 'Разбор зимнего отборочного теста (19 заданий из скриншотов: 17 тестов и 2 задачи на код) с пояснениями',
+    tag: 'ML',
+    level: 'Стажировка · зима 2026',
+    time: '~35 мин',
+    chapters: 6,
+    questions: 19,
+    topics: ['Python', 'Pandas', 'SQL', 'Data Leakage и валидация', 'ROC-AUC и метрики', 'Кодинг (Python)'],
+    component: AvitoMlTestWinterLikbez,
   },
   {
     id: 'it-career-2026',

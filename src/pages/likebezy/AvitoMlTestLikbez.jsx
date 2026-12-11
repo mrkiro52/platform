@@ -67,24 +67,27 @@ const SectionTitle = ({ id, kicker, children }) => (
   </div>
 )
 
-/* ─── Варианты ответа: правильные подсвечены зелёным ─── */
-const Opts = ({ items }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 7, margin: '12px 0 16px' }}>
-    {items.map(([text, ok], i) => (
-      <div
-        key={i}
-        style={{
-          display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', borderRadius: 8,
-          background: ok ? 'rgba(34,197,94,0.08)' : 'var(--bg-tertiary)',
-          border: `1px solid ${ok ? 'rgba(34,197,94,0.35)' : 'var(--border-color)'}`,
-        }}
-      >
-        <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 700, color: ok ? '#4ade80' : 'var(--text-tertiary)', minWidth: 14 }}>
-          {ok ? '✓' : '·'}
-        </span>
-        <span style={{ fontSize: 13.5, lineHeight: 1.6, color: ok ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{text}</span>
-      </div>
-    ))}
+/* ─── Варианты ответа: при reveal=true правильные подсвечены зелёным ─── */
+const Opts = ({ items, reveal = true }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 7, margin: '10px 0 4px' }}>
+    {items.map(([text, ok], i) => {
+      const showOk = reveal && ok
+      return (
+        <div
+          key={i}
+          style={{
+            display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 14px', borderRadius: 8,
+            background: showOk ? 'rgba(34,197,94,0.08)' : 'var(--bg-tertiary)',
+            border: `1px solid ${showOk ? 'rgba(34,197,94,0.35)' : 'var(--border-color)'}`,
+          }}
+        >
+          <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 700, color: showOk ? '#4ade80' : 'var(--text-tertiary)', minWidth: 14 }}>
+            {showOk ? '✓' : '·'}
+          </span>
+          <span style={{ fontSize: 13.5, lineHeight: 1.6, color: showOk ? 'var(--text-primary)' : reveal ? 'var(--text-tertiary)' : 'var(--text-secondary)' }}>{text}</span>
+        </div>
+      )
+    })}
   </div>
 )
 
@@ -94,7 +97,7 @@ const KIND_STYLE = {
   code:  { bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.3)',  text: '#f87171', label: 'Кодинг' },
 }
 
-function Q({ n, kind = 'one', question, children }) {
+function Q({ n, kind = 'one', question, options, children }) {
   const [open, setOpen] = useState(false)
   const s = KIND_STYLE[kind]
   return (
@@ -108,8 +111,13 @@ function Q({ n, kind = 'one', question, children }) {
         <span style={{ color: 'var(--text-primary)', fontSize: 'clamp(13.5px, 2.2vw, 15px)', fontWeight: 600, lineHeight: 1.5, flex: 1 }}>{question}</span>
         <span style={{ color: open ? 'var(--accent-lime)' : 'var(--text-tertiary)', fontSize: 18, flexShrink: 0, lineHeight: 1, marginTop: 2, transition: 'transform 0.2s', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}>⌄</span>
       </button>
+      {options && options.length > 0 && (
+        <div style={{ padding: '0 18px 14px 18px' }}>
+          <Opts items={options} reveal={open} />
+        </div>
+      )}
       {open && (
-        <div style={{ borderTop: '1px solid var(--border-color)', padding: '4px 20px 18px 20px' }}>
+        <div style={{ borderTop: '1px solid var(--border-color)', padding: '8px 20px 18px 20px' }}>
           {children}
         </div>
       )}
@@ -148,7 +156,7 @@ export default function AvitoMlTestLikbez({ onBack }) {
           <div style={{ color: 'var(--text-tertiary)', fontSize: 12, display: 'flex', alignItems: 'center' }}>Отборочный тест · 23 задания</div>
         </div>
         <h1 style={{ fontFamily: 'var(--font-syne)', fontSize: 'clamp(24px, 5vw, 38px)', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 12 }}>
-          Отборочный тест Avito ML Bootcamp: разбор всех 23 заданий
+          Отборочный тест Avito ML Bootcamp: разбор всех 23 заданий (осень 2026)
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 15, lineHeight: 1.7, maxWidth: 760 }}>
           Полный разбор отборочного теста на стажировку по машинному обучению в Avito: 21 тестовый вопрос
@@ -204,13 +212,12 @@ export default function AvitoMlTestLikbez({ onBack }) {
       {/* ═══════════ РАЗДЕЛ 1 — PYTHON ═══════════ */}
       <SectionTitle id="python" kicker="Раздел 1">Python</SectionTitle>
 
-      <Q n={1} question="Что верно про list.sort() и sorted()?">
-        <Opts items={[
+      <Q n={1} question="Что верно про list.sort() и sorted()?" options={[
           ['list.sort() возвращает новый список', false],
           ['sorted() сортирует «на месте»', false],
           ['list.sort() меняет список и возвращает None', true],
           ['sorted() только для списков', false],
-        ]} />
+        ]}>
         <P>
           В Python есть железное соглашение: <B>методы, которые меняют объект на месте, возвращают None</B>.
           Так ведут себя <C>list.sort()</C>, <C>list.append()</C>, <C>list.reverse()</C>, <C>dict.update()</C>.
@@ -240,17 +247,16 @@ print(sorted({"b": 1, "a": 2}))   # ['a', 'b'] — по ключам`} />
         </Warn>
       </Q>
 
-      <Q n={2} question="Что выведет код: a = [1,2,3]; b = a; a = a + [4]; print(b)">
-        <Code code={`a = [1, 2, 3]
-b = a
-a = a + [4]
-print(b)`} />
-        <Opts items={[
+      <Q n={2} question="Что выведет код: a = [1,2,3]; b = a; a = a + [4]; print(b)" options={[
           ['[1, 2, 3, 4]', false],
           ['[1, 2, 3]', true],
           ['Ошибка', false],
           ['[4]', false],
-        ]} />
+        ]}>
+        <Code code={`a = [1, 2, 3]
+b = a
+a = a + [4]
+print(b)`} />
         <P>
           Вопрос проверяет понимание разницы между <B>изменением объекта</B> и <B>переприсваиванием имени</B>.
           Разберём по шагам:
@@ -292,13 +298,12 @@ print(b)                  # [1, 2, 3, 4]  ← другой ответ`} />
         </Warn>
       </Q>
 
-      <Q n={3} kind="multi" question="Выберите 2 верных утверждения про сложность операций (в среднем)">
-        <Opts items={[
+      <Q n={3} kind="multi" question="Выберите 2 верных утверждения про сложность операций (в среднем)" options={[
           ['Проверка x in list — O(n)', true],
           ['Проверка x in set — O(1)', true],
           ['Доступ к dict[key] — O(n)', false],
           ['Сортировка списка — O(n)', false],
-        ]} />
+        ]}>
         <P>
           Здесь проверяют, понимаете ли вы, <B>почему</B> у структур такая сложность, а не заучили ли таблицу.
         </P>
@@ -340,13 +345,12 @@ print("set: ", round(time.time() - start, 7), "сек")`} />
         </Warn>
       </Q>
 
-      <Q n={4} question="Что верно про генераторы в Python?">
-        <Opts items={[
+      <Q n={4} question="Что верно про генераторы в Python?" options={[
           ['Генератор вычисляет элементы лениво (по запросу)', true],
           ['Генератор сразу вычисляет все элементы и хранит их в памяти', false],
           ['Генератор быстрее списка в любом случае', false],
           ['Генератор нельзя итерировать', false],
-        ]} />
+        ]}>
         <P>
           Генератор — это объект, который <B>умеет выдавать следующий элемент по требованию</B>, а не
           хранит готовую последовательность. Он помнит, на каком месте остановился, и продолжает
@@ -382,19 +386,18 @@ print(list(gen))      # [] — генератор исчерпан, второй
         </Note>
       </Q>
 
-      <Q n={5} question="Что выведет код с двумя except: Exception и ZeroDivisionError?">
+      <Q n={5} question="Что выведет код с двумя except: Exception и ZeroDivisionError?" options={[
+          ['Z', false],
+          ['E', true],
+          ['Ничего не выведет', false],
+          ['Ошибку синтаксиса', false],
+        ]}>
         <Code code={`try:
     1 / 0
 except Exception:
     print("E")
 except ZeroDivisionError:
     print("Z")`} />
-        <Opts items={[
-          ['Z', false],
-          ['E', true],
-          ['Ничего не выведет', false],
-          ['Ошибку синтаксиса', false],
-        ]} />
         <P>
           Блоки <C>except</C> проверяются <B>строго сверху вниз</B>, и срабатывает <B>первый подходящий</B>.
           Подходящий — значит тип исключения совпадает с указанным или является его наследником.
@@ -435,18 +438,17 @@ except Exception:
       {/* ═══════════ РАЗДЕЛ 2 — PANDAS ═══════════ */}
       <SectionTitle id="pandas" kicker="Раздел 2">Pandas и работа с данными</SectionTitle>
 
-      <Q n={6} kind="multi" question="Средний чек по пользователю: выберите 2 корректных варианта">
+      <Q n={6} kind="multi" question="Средний чек по пользователю: выберите 2 корректных варианта" options={[
+          ['df.groupby("user_id")["price"].mean()', true],
+          ['df.groupby("user_id")["price"].sum()', false],
+          ['df.groupby("user_id")["price"].sum() / df.groupby("user_id")["price"].count()', true],
+          ['df.groupby("user_id")["price"].count()', false],
+        ]}>
         <P style={{ marginTop: 0 }}>
           Есть DataFrame с колонками <C>user_id</C>, <C>price</C>. Каждая строка — отдельная покупка,
           <C> price</C> — сумма покупки, пропусков нет. Нужно посчитать средний чек
           (= сумма покупок / количество покупок).
         </P>
-        <Opts items={[
-          ['df.groupby("user_id")["price"].mean()', true],
-          ['df.groupby("user_id")["price"].sum()', false],
-          ['df.groupby("user_id")["price"].sum() / df.groupby("user_id")["price"].count()', true],
-          ['df.groupby("user_id")["price"].count()', false],
-        ]} />
         <P>
           Средний чек по определению — это <B>сумма, делённая на количество</B>. Оба верных варианта
           считают ровно это, просто первый делает то же самое одной операцией.
@@ -487,13 +489,12 @@ print(manual)     # ровно те же числа`} />
         />
       </Q>
 
-      <Q n={7} question="Что произойдёт при merge двух датафреймов по ключу, который не уникален в обоих?">
-        <Opts items={[
+      <Q n={7} question="Что произойдёт при merge двух датафреймов по ключу, который не уникален в обоих?" options={[
           ['Pandas удалит дубликаты автоматически', false],
           ['Получится «раздувание» строк (many-to-many)', true],
           ['Merge упадёт с ошибкой всегда', false],
           ['Получится только пересечение уникальных ключей', false],
-        ]} />
+        ]}>
         <P>
           При соединении по ключу pandas берёт <B>каждую</B> подходящую строку слева и сводит её с
           <B> каждой</B> подходящей строкой справа. Это декартово произведение внутри группы одинаковых
@@ -536,13 +537,12 @@ print(before, len(merged))      # если выросло — ключ не ун
         </Warn>
       </Q>
 
-      <Q n={8} question="Как правильно заполнить пропуски средним значением, чтобы не было утечки данных?">
-        <Opts items={[
+      <Q n={8} question="Как правильно заполнить пропуски средним значением, чтобы не было утечки данных?" options={[
           ['Посчитать среднее на всём датасете и заполнить train/val/test', false],
           ['Посчитать среднее на train и применить к val/test', true],
           ['Заполнить val/test их собственным средним', false],
           ['Удалить все строки с NaN', false],
-        ]} />
+        ]}>
         <P>
           <B>Утечка данных</B> — это ситуация, когда при обучении модель получает информацию, которой
           в момент реального предсказания у неё не будет. Валидация и тест изображают «будущее»,
@@ -580,13 +580,12 @@ X_test  = imputer.transform(X_test)        # на тесте только transf
       {/* ═══════════ РАЗДЕЛ 3 — SQL ═══════════ */}
       <SectionTitle id="sql" kicker="Раздел 3">SQL</SectionTitle>
 
-      <Q n={9} kind="multi" question="Выберите 2 верных утверждения про оконные функции ROW_NUMBER() и RANK()">
-        <Opts items={[
+      <Q n={9} kind="multi" question="Выберите 2 верных утверждения про оконные функции ROW_NUMBER() и RANK()" options={[
           ['RANK() никогда не даёт одинаковые значения при равенстве', false],
           ['ROW_NUMBER() всегда выдаёт уникальный номер строке внутри партиции', true],
           ['RANK() при равенстве даёт одинаковый ранг и может «пропускать» следующий номер', true],
           ['ROW_NUMBER() сортирует таблицу физически на диске', false],
-        ]} />
+        ]}>
         <P>
           Обе функции нумеруют строки внутри партиции, но по-разному обходятся с одинаковыми значениями.
           Проще всего увидеть на таблице:
@@ -625,13 +624,12 @@ FROM players;`} />
         </Note>
       </Q>
 
-      <Q n={10} question="Нужно оставить по одному самому свежему событию на user_id (по event_time). Какой подход правильнее?">
-        <Opts items={[
+      <Q n={10} question="Нужно оставить по одному самому свежему событию на user_id (по event_time). Какой подход правильнее?" options={[
           ['SELECT DISTINCT user_id, event_time ...', false],
           ['GROUP BY user_id без выбора event_time', false],
           ['ORDER BY event_time DESC LIMIT 1', false],
           ['ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_time DESC) и фильтр rn=1', true],
-        ]} />
+        ]}>
         <P>
           Это продолжение предыдущего вопроса — классическая задача «взять последнюю запись в каждой
           группе». Оконная функция решает её точно и позволяет вытащить <B>все колонки</B> нужной строки,
@@ -665,13 +663,12 @@ WHERE rn = 1;`} />
         </Note>
       </Q>
 
-      <Q n={11} question="Что верно про логический порядок выполнения частей SQL-запроса?">
-        <Opts items={[
+      <Q n={11} question="Что верно про логический порядок выполнения частей SQL-запроса?" options={[
           ['FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY', true],
           ['SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY', false],
           ['FROM → SELECT → WHERE → GROUP BY → ORDER BY → HAVING', false],
           ['WHERE → FROM → SELECT → GROUP BY → HAVING → ORDER BY', false],
-        ]} />
+        ]}>
         <P>
           Запрос <B>пишется</B> начиная с SELECT, но <B>выполняется</B> в другом порядке. И знание
           этого порядка объясняет сразу несколько «странностей» SQL, на которых спотыкаются все.
@@ -716,14 +713,13 @@ HAVING COUNT(*) > 5;`} />
         </Note>
       </Q>
 
-      <Q n={12} question="Как посчитать количество уникальных пользователей, сделавших хотя бы один заказ?">
-        <P style={{ marginTop: 0 }}>Таблица <C>orders(user_id, order_id)</C>.</P>
-        <Opts items={[
+      <Q n={12} question="Как посчитать количество уникальных пользователей, сделавших хотя бы один заказ?" options={[
           ['SELECT COUNT(DISTINCT user_id) FROM orders', true],
           ['SELECT COUNT(user_id) FROM orders', false],
           ['SELECT DISTINCT COUNT(user_id) FROM orders', false],
           ['SELECT user_id, COUNT(*) FROM orders', false],
-        ]} />
+        ]}>
+        <P style={{ marginTop: 0 }}>Таблица <C>orders(user_id, order_id)</C>.</P>
         <P>
           В таблице заказов один пользователь встречается столько раз, сколько сделал заказов.
           <C> DISTINCT</C> внутри <C>COUNT</C> оставляет только уникальные значения, и получается
@@ -754,13 +750,12 @@ SELECT COUNT(user_id) FROM orders;            -- 3  ← заказов`} />
       {/* ═══════════ РАЗДЕЛ 4 — ML-ТЕОРИЯ ═══════════ */}
       <SectionTitle id="ml" kicker="Раздел 4">ML-теория</SectionTitle>
 
-      <Q n={13} kind="multi" question="Какие 2 алгоритма наиболее чувствительны к масштабу признаков?">
-        <Opts items={[
+      <Q n={13} kind="multi" question="Какие 2 алгоритма наиболее чувствительны к масштабу признаков?" options={[
           ['Decision Tree', false],
           ['KNN', true],
           ['SVM (RBF/Linear)', true],
           ['CatBoost', false],
-        ]} />
+        ]}>
         <P>
           Правило простое и работает почти всегда: <B>если алгоритм считает расстояния или складывает
           взвешенные признаки — масштаб важен. Если он сравнивает признаки по порогам — нет.</B>
@@ -806,13 +801,12 @@ dist = ((25-60)**2 + (50_000-51_000)**2) ** 0.5
         </Note>
       </Q>
 
-      <Q n={14} question="Какое утверждение про L1-регуляризацию наиболее верное?">
-        <Opts items={[
+      <Q n={14} question="Какое утверждение про L1-регуляризацию наиболее верное?" options={[
           ['L1 обычно даёт более «гладкие» (малые, но ненулевые) веса, чем L2', false],
           ['L1 может занулять веса и давать эффект отбора признаков', true],
           ['L1 делает модель инвариантной к масштабу признаков (стандартизация не нужна)', false],
           ['При L1 коэффициенты всегда меньше по модулю, чем при L2 при том же alpha', false],
-        ]} />
+        ]}>
         <P>
           Регуляризация добавляет к функции потерь штраф за величину весов. Разница между L1 и L2 —
           в форме штрафа, и она даёт качественно разное поведение.
@@ -853,13 +847,12 @@ print("Нулевых весов у Ridge:", np.sum(ridge.coef_ == 0))   # по�
         </Note>
       </Q>
 
-      <Q n={15} kind="multi" question="Выберите 2 практики, которые помогают избежать утечки при препроцессинге">
-        <Opts items={[
+      <Q n={15} kind="multi" question="Выберите 2 практики, которые помогают избежать утечки при препроцессинге" options={[
           ['Сделать StandardScaler.fit_transform() на всём датасете до сплита', false],
           ['Использовать Pipeline, где scaler обучается только на train в каждой CV-итерации', true],
           ['Кодировать категории средним таргета, посчитанным на всём датасете', false],
           ['Делать CV/валидацию через cross_val_score по Pipeline', true],
-        ]} />
+        ]}>
         <P>
           Продолжение вопроса 8, но про кросс-валидацию. Там правило «fit на train» применялось один
           раз, здесь фолдов много, и делать это руками неудобно и легко ошибиться. Именно для этого
@@ -896,13 +889,12 @@ print(scores.mean())`} />
         </Warn>
       </Q>
 
-      <Q n={16} question="Обучили бинарный классификатор и получили ROC-AUC = 0.2. Что наиболее вероятно?">
-        <Opts items={[
+      <Q n={16} question="Обучили бинарный классификатор и получили ROC-AUC = 0.2. Что наиболее вероятно?" options={[
           ['Модель отличная, просто классы несбалансированы', false],
           ['Модель точно переобучилась (< 0.5 признак переобучения)', false],
           ['Метрика ROC-AUC не применима к бинарной классификации', false],
           ['Скорее всего перепутан знак скоринга/метки классов (модель хуже случайной)', true],
-        ]} />
+        ]}>
         <P>
           Чтобы ответить, нужно понимать шкалу ROC-AUC:
         </P>
@@ -955,13 +947,12 @@ print(roc_auc_score(y_test, -proba[:, 1]))  # 0.2`} />
       {/* ═══════════ РАЗДЕЛ 5 — МЕТРИКИ И ВАЛИДАЦИЯ ═══════════ */}
       <SectionTitle id="metrics" kicker="Раздел 5">Метрики, валидация, воспроизводимость</SectionTitle>
 
-      <Q n={17} question="Precision = 80%, модель выдала 150 положительных прогнозов, всего положительных объектов 240. Найдите recall">
-        <Opts items={[
+      <Q n={17} question="Precision = 80%, модель выдала 150 положительных прогнозов, всего положительных объектов 240. Найдите recall" options={[
           ['75%', false],
           ['62.5%', false],
           ['50%', true],
           ['24%', false],
-        ]} />
+        ]}>
         <P>Задача в два действия, главное — не перепутать знаменатели.</P>
         <Table
           headers={['Метрика', 'Формула', 'Словами']}
@@ -990,13 +981,12 @@ FP = 150 − 120 = 30`} />
         </Note>
       </Q>
 
-      <Q n={18} kind="multi" question="Данные — временной ряд. Выберите 2 корректных подхода к валидации">
-        <Opts items={[
+      <Q n={18} kind="multi" question="Данные — временной ряд. Выберите 2 корректных подхода к валидации" options={[
           ['Случайный KFold (shuffle=True)', false],
           ['StratifiedKFold по таргету', false],
           ['TimeSeriesSplit expanding window', true],
           ['Train на прошлом, test на будущем (по дате)', true],
-        ]} />
+        ]}>
         <P>
           У временных рядов есть свойство, ломающее обычную кросс-валидацию: <B>порядок во времени
           имеет значение</B>. В проде модель всегда предсказывает будущее, зная только прошлое. Схема
@@ -1035,13 +1025,12 @@ for train_idx, test_idx in tscv.split(X):
         </Warn>
       </Q>
 
-      <Q n={19} kind="multi" question="Что важно зафиксировать, чтобы эксперимент можно было воспроизвести?">
-        <Opts items={[
+      <Q n={19} kind="multi" question="Что важно зафиксировать, чтобы эксперимент можно было воспроизвести?" options={[
           ['commit hash и конфиг гиперпараметров', true],
           ['название модели и датасета', false],
           ['версию данных, схему сплита и random seed', true],
           ['ROC-AUC и матрицу ошибок', false],
-        ]} />
+        ]}>
         <P>
           Воспроизводимость означает: другой человек (или вы через полгода) запускает эксперимент
           и получает <B>те же самые числа</B>. Для этого нужно зафиксировать всё, что влияет на
@@ -1082,13 +1071,12 @@ CatBoostClassifier(random_seed=SEED)`} />
       {/* ═══════════ РАЗДЕЛ 6 — ИНСТРУМЕНТЫ ═══════════ */}
       <SectionTitle id="tools" kicker="Раздел 6">Инструменты</SectionTitle>
 
-      <Q n={20} question="Что наиболее верно про CatBoost и категориальные признаки?">
-        <Opts items={[
+      <Q n={20} question="Что наиболее верно про CatBoost и категориальные признаки?" options={[
           ['CatBoost не умеет работать с категориальными, нужно всегда one-hot', false],
           ['CatBoost умеет обрабатывать категории, но всё равно важен корректный сплит, чтобы избежать утечек', true],
           ['CatBoost требует предварительно считать target-mean по всему датасету', false],
           ['CatBoost работает только для текстовых признаков', false],
-        ]} />
+        ]}>
         <P>
           Работа с категориями «из коробки» — главное отличие CatBoost от XGBoost и LightGBM, отсюда
           и название (Cat — от categorical). Достаточно передать список категориальных колонок:
@@ -1130,13 +1118,12 @@ model.fit(X_train, y_train)`} />
         </Note>
       </Q>
 
-      <Q n={21} question="Как корректно получить изменения с удалённого репозитория и влить их в текущую ветку одной командой?">
-        <Opts items={[
+      <Q n={21} question="Как корректно получить изменения с удалённого репозитория и влить их в текущую ветку одной командой?" options={[
           ['git push', false],
           ['git fetch', false],
           ['git pull', true],
           ['git clone', false],
-        ]} />
+        ]}>
         <P>
           Ключевые слова в вопросе — <B>«и влить»</B> и <B>«одной командой»</B>. Именно они отсекают
           <C> git fetch</C>, который ближе всего по смыслу.

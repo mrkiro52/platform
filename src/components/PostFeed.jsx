@@ -33,19 +33,29 @@ function TrashIcon() {
 
 function ChatIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
     </svg>
   )
 }
 
-const REACTIONS = [
-  { type: 'heart',      emoji: '❤️' },
-  { type: 'mind_blown', emoji: '🤯' },
-  { type: 'clap',       emoji: '👏' },
-  { type: 'party',      emoji: '🥳' },
-  { type: 'cry',        emoji: '😢' },
-]
+function HeartIcon({ filled }) {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  )
+}
 
 function CommentComposer({ user, avatarUrl, onSubmit }) {
   const [text, setText] = useState('')
@@ -126,31 +136,30 @@ export function PostCard({ post, user, avatarUrl, onReact, onComment, onDelete, 
       )}
 
       <div className="wall-post-bar">
-        <div className="wall-reactions">
-          {REACTIONS.map(r => {
-            const count = post.reactions?.[r.type] || 0
-            const active = post.myReaction === r.type
-            return (
-              <button
-                key={r.type}
-                type="button"
-                onClick={() => onReact(post.id, r.type)}
-                className={`wall-react${active ? ' is-active' : ''}`}
-              >
-                <span>{r.emoji}</span>
-                {count > 0 && <span>{count}</span>}
-              </button>
-            )
-          })}
-        </div>
+        {(() => {
+          const likeCount = post.reactions?.heart || 0
+          const liked = post.myReaction === 'heart'
+          return (
+            <button
+              type="button"
+              onClick={() => onReact(post.id, 'heart')}
+              className={`wall-react is-like${liked ? ' is-active' : ''}`}
+              aria-label="Нравится"
+            >
+              <HeartIcon filled={liked} />
+              {likeCount > 0 && <span>{likeCount}</span>}
+            </button>
+          )
+        })()}
 
         <button
           type="button"
           onClick={() => setShowComposer(v => !v)}
           className={`wall-cmt-toggle${showComposer ? ' is-open' : ''}`}
+          aria-label="Комментарии"
         >
           <ChatIcon />
-          <span>{comments.length > 0 ? `Комментарии · ${comments.length}` : 'Комментировать'}</span>
+          <span>{comments.length}</span>
         </button>
       </div>
 
@@ -287,9 +296,10 @@ export function PostComposer({ user, avatarUrl, onPublished }) {
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
           className={`wall-attach-btn${imageUrl ? ' has-file' : ''}`}
+          title={uploading ? 'Загрузка...' : imageUrl ? 'Заменить фото' : 'Прикрепить фото'}
+          aria-label={uploading ? 'Загрузка...' : imageUrl ? 'Заменить фото' : 'Прикрепить фото'}
         >
           <PaperclipIcon />
-          <span>{uploading ? 'Загрузка...' : imageUrl ? 'Заменить фото' : 'Прикрепить фото'}</span>
         </button>
 
         <button
