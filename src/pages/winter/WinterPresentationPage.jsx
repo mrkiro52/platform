@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import deckHtml from '../../data/winter/pythonTop100Deck.html?raw'
 import advancedDeckHtml from '../../data/winter/pythonAdvancedInterview.html?raw'
+import algorithmsDeckHtml from '../../data/winter/algorithmsAutumnCamp.html?raw'
 import { PYTHON_TOP100_TOC } from '../../data/winter/pythonTop100Toc'
 import '../../winterPresentation.css'
 
@@ -327,7 +328,7 @@ function PresentationDeck() {
   )
 }
 
-function AdvancedPresentationDeck() {
+function IframePresentationDeck({ html, title }) {
   useEffect(() => {
     document.body.classList.add('wpres-lock')
     return () => { document.body.classList.remove('wpres-lock') }
@@ -339,8 +340,8 @@ function AdvancedPresentationDeck() {
         ← Все записи
       </Link>
       <iframe
-        srcDoc={advancedDeckHtml}
-        title="Продвинутые вопросы с собеседований Python"
+        srcDoc={html}
+        title={title}
         style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
       />
     </div>
@@ -359,7 +360,9 @@ export default function WinterPresentationPage({ user }) {
     api.winterRecording(id)
       .then((rec) => {
         if (!alive) return
-        if (String(rec?.videoUrl || '').includes('part1.mp4')) setKind('advanced')
+        const url = String(rec?.videoUrl || '')
+        if (url.includes('part1.mp4')) setKind('advanced')
+        else if (url.includes('video1692349219.mp4')) setKind('algorithms')
         else setKind('none')
       })
       .catch(() => { if (alive) setKind('none') })
@@ -388,7 +391,8 @@ export default function WinterPresentationPage({ user }) {
   }
 
   if (kind === 'top100') return <PresentationDeck />
-  if (kind === 'advanced') return <AdvancedPresentationDeck />
+  if (kind === 'advanced') return <IframePresentationDeck html={advancedDeckHtml} title="Продвинутые вопросы с собеседований Python" />
+  if (kind === 'algorithms') return <IframePresentationDeck html={algorithmsDeckHtml} title="Алгоритмы: суть и реализация" />
 
   return (
     <section className="page active prg-page is-winter wrec-page">

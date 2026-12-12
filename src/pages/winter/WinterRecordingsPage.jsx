@@ -28,7 +28,13 @@ function parseVideoUrls(rec) {
 
 function hasPresentation(rec) {
   if (!rec) return false
-  return String(rec.id) === '1' || String(rec.id) === '2' || String(rec.videoUrl || '').includes('part1.mp4')
+  const url = String(rec.videoUrl || '')
+  return (
+    String(rec.id) === '1' ||
+    String(rec.id) === '2' ||
+    url.includes('part1.mp4') ||
+    url.includes('video1692349219.mp4')
+  )
 }
 
 function RecordingDetail({ id }) {
