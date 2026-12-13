@@ -34,7 +34,7 @@
   display: flex; align-items: flex-end; justify-content: space-between;
   gap: 14px; flex-wrap: wrap;
 }
-.entrance-top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.entrance-top-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
 /* ── Отчёт результатов входного тестирования (/entrance/results) ── */
 .er-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

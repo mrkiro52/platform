@@ -12,13 +12,13 @@ export default function EntranceFrame({ busy = false, children }) {
         <div className="wc-top-text">
           <span className="wc-kicker">Winter Camp · Входное тестирование</span>
           <h1 className="wc-top-title">{isResults ? 'Результаты тестирования' : 'Тестирование знаний'}</h1>
-        </div>
-        <div className="entrance-top-actions">
-          {isResults ? (
-            <Link className="wc-more" to="/entrance">К тестированию</Link>
-          ) : (
-            <Link className="wc-more" to="/entrance/results">Смотреть результаты</Link>
-          )}
+          <div className="entrance-top-actions">
+            {isResults ? (
+              <Link className="wc-more" to="/entrance">К тестированию</Link>
+            ) : (
+              <Link className="wc-more" to="/entrance/results">Смотреть результаты</Link>
+            )}
+          </div>
         </div>
       </header>
       {children}
