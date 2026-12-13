@@ -36,6 +36,7 @@ import AutumnProgramPage from './pages/AutumnProgramPage'
 
 // Зимний лагерь нужен только его участникам — грузится отдельными чанками
 const Entrance = lazy(() => import('./pages/Entrance'))
+const EntranceResults = lazy(() => import('./pages/EntranceResults'))
 const WinterCampPage = lazy(() => import('./pages/winter/WinterCampPage'))
 const WinterModulePage = lazy(() => import('./pages/winter/WinterModulePage'))
 const WinterHomeworkPage = lazy(() => import('./pages/winter/WinterHomeworkPage'))
@@ -187,6 +188,7 @@ export default function AppShell({ user, onLogout }) {
             <Route path="/antireels" element={<AntiReels />} />
             <Route path="/python-arena" element={<Winter><PythonArenaPage user={user} /></Winter>} />
             <Route path="/entrance" element={<Suspense fallback={<EntranceLoading />}><Entrance key={user?.id} user={user} /></Suspense>} />
+            <Route path="/entrance/results" element={<Suspense fallback={<EntranceLoading />}><EntranceResults key={user?.id} user={user} /></Suspense>} />
             <Route path="/autumn-camp" element={<AutumnCampPage user={user} />} />
             <Route path="/autumn-camp/program" element={<AutumnProgramPage user={user} />} />
             <Route path="/autumn-camp/program/:chapter" element={<AutumnProgramPage user={user} />} />

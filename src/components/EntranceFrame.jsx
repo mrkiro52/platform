@@ -1,13 +1,24 @@
+import { Link, useLocation } from 'react-router-dom'
 import '../winter.css'
 import '../pages/entrance.css'
 
 export default function EntranceFrame({ busy = false, children }) {
+  const { pathname } = useLocation()
+  const isResults = pathname.startsWith('/entrance/results')
+
   return (
     <section className="page active wc-page is-winter entrance" aria-busy={busy || undefined}>
-      <header className="wc-top">
+      <header className="wc-top entrance-top">
         <div className="wc-top-text">
           <span className="wc-kicker">Winter Camp · Входное тестирование</span>
-          <h1 className="wc-top-title">Тестирование знаний</h1>
+          <h1 className="wc-top-title">{isResults ? 'Результаты тестирования' : 'Тестирование знаний'}</h1>
+        </div>
+        <div className="entrance-top-actions">
+          {isResults ? (
+            <Link className="wc-more" to="/entrance">К тестированию</Link>
+          ) : (
+            <Link className="wc-more" to="/entrance/results">Смотреть результаты</Link>
+          )}
         </div>
       </header>
       {children}
