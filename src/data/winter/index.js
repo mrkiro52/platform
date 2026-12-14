@@ -172,7 +172,7 @@ const ALGO_LEVEL = ch => (ch.levels.includes(1) ? 1 : ch.levels.includes(2) ? 2 
 export const WINTER_MODULES = {
   py: {
     key: 'py',
-    name: 'Основы программирования на Python',
+    name: 'Неделя 1: Основы программирования на Python',
     short: 'Python',
     dirs: null,
     tag: 'Неделя 1 · для всех',
@@ -184,7 +184,7 @@ export const WINTER_MODULES = {
   },
   algo: {
     key: 'algo',
-    name: 'Алгоритмы',
+    name: 'Неделя 2: Алгоритмы',
     short: 'Алгоритмы',
     dirs: null,
     tag: 'Неделя 2 · для всех',
@@ -198,7 +198,7 @@ export const WINTER_MODULES = {
   },
   ds: {
     key: 'ds',
-    name: 'Структуры данных',
+    name: 'Неделя 3: Структуры данных',
     short: 'Структуры данных',
     dirs: null,
     tag: 'Неделя 2 · для всех',
@@ -207,7 +207,7 @@ export const WINTER_MODULES = {
   },
   git: {
     key: 'git',
-    name: 'Git',
+    name: 'Неделя 4: Git',
     short: 'Git',
     dirs: null,
     tag: 'Декабрь · для всех',
@@ -216,7 +216,7 @@ export const WINTER_MODULES = {
   },
   sql: {
     key: 'sql',
-    name: 'SQL',
+    name: 'Неделя 4: SQL',
     short: 'SQL',
     dirs: null,
     tag: 'Декабрь · для всех',
@@ -243,7 +243,7 @@ export const WINTER_MODULES = {
   },
   docker: {
     key: 'docker',
-    name: 'Docker',
+    name: 'Неделя 4: Docker',
     short: 'Docker',
     dirs: null,
     tag: 'Декабрь · для всех',
@@ -469,7 +469,7 @@ export const WINTER_MODULES = {
 
 const PLAN = [
   { month: 1, stages: [
-    { key: 'python', weeks: [1], title: 'Основы программирования на Python', modules: ['py'], about: [
+    { key: 'python', weeks: [1], title: 'Неделя 1: Основы программирования на Python', modules: ['py'], about: [
       'Переменные, типы, условия и циклы',
       'Строки, списки, словари, множества и функции',
       'ООП, декораторы, генераторы и асинхронность — на уровне «понимаю и пишу сам»',
@@ -480,7 +480,7 @@ const PLAN = [
       'Массивы, связные списки, стек, очередь, хеш-таблица, деревья и графы',
       'Средний и продвинутый уровни — по желанию: ДП, бэктрекинг, битовые операции',
     ] },
-    { key: 'tools', weeks: [3, 4], title: 'Инструменты разработки', modules: ['git', 'sql', 'docker'] },
+    { key: 'tools', weeks: [3, 4], title: 'Инструменты разработки', modules: ['sql', 'git', 'docker'] },
     { key: 'base', monthByDirection: { ml: 2, security: 2 }, weeks: [3, 4], title: 'Введение в направление', byDir: {
       ml: ['ml-base'],
       backend: ['db', 'sysdesign'],
