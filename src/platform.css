@@ -5941,3 +5941,37 @@ a.cs-lesson:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent);
     grid-template-columns: 1fr;
   }
 }
+
+.algo-count-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.algo-count-btn {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.algo-count-btn:hover {
+  border-color: var(--accent-lime);
+  color: var(--accent-lime);
+}
+
+@media (max-width: 480px) {
+  .algo-count-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

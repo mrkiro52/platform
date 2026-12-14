@@ -10,7 +10,17 @@ function shuffle(arr) {
   return a
 }
 
-const COUNT_OPTIONS = [5, 10]
+const COUNT_OPTIONS = [5, 10, 20, 25, 50, 100]
+
+const PLACEHOLDER_CODE = `def analyze_sequence(arr):
+    n = len(arr)
+    total = 0
+    for i in range(n):
+        for j in range(i, n):
+            total += arr[i] + arr[j]
+    for k in range(n):
+        total -= arr[k]
+    return total + 3`
 
 const optionBtnBase = {
   padding: '12px 8px',
@@ -93,30 +103,74 @@ export default function AlgorithmComplexityTraining({ onBack }) {
       </div>
 
       {phase === 'select' && (
-        <div style={{
-          border: '1px solid var(--border-color)', borderRadius: 12, background: 'var(--bg-secondary)',
-          padding: 'clamp(20px, 4vw, 40px)', width: '100%',
-        }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
-            Сколько задач хочешь пройти?
-          </h2>
-          <div style={{ display: 'flex', gap: 12 }}>
-            {COUNT_OPTIONS.map(n => (
-              <button
-                key={n}
-                onClick={() => startTraining(n)}
+        <div className="algo-split">
+          {/* Левая колонка: выбор количества задач + заблюренный код-превью */}
+          <div className="algo-left">
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 10 }}>
+                Сколько задач хочешь пройти?
+              </div>
+              <div className="algo-count-grid">
+                {COUNT_OPTIONS.map(n => (
+                  <button
+                    key={n}
+                    onClick={() => startTraining(n)}
+                    className="algo-count-btn"
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden' }}>
+              <pre
+                className="theory-code-block"
+                aria-hidden="true"
                 style={{
-                  flex: 1, padding: '18px 0', fontSize: 20, fontWeight: 700,
-                  border: '1px solid var(--border-color)', borderRadius: 12,
-                  background: 'var(--bg-tertiary)', color: 'var(--text-primary)',
-                  cursor: 'pointer', outline: 'none', transition: 'border-color 0.15s, color 0.15s',
+                  padding: 16,
+                  margin: 0,
+                  overflow: 'hidden',
+                  fontSize: 13,
+                  lineHeight: 1.6,
+                  fontFamily: 'ui-monospace, monospace',
+                  color: 'var(--text-primary)',
+                  filter: 'blur(5px)',
+                  userSelect: 'none',
+                  pointerEvents: 'none',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-lime)'; e.currentTarget.style.color = 'var(--accent-lime)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-color)'; e.currentTarget.style.color = 'var(--text-primary)' }}
               >
-                {n}
-              </button>
-            ))}
+                {PLACEHOLDER_CODE}
+              </pre>
+            </div>
+          </div>
+
+          {/* Правая колонка: нулевая статистика и варианты ответа */}
+          <div className="algo-right">
+            <div style={{
+              display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 16,
+              border: '1px solid var(--border-color)', borderRadius: 12, padding: '12px 16px',
+              background: 'var(--bg-tertiary)', fontSize: 13,
+            }}>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Всего: 0</span>
+              <span style={{ color: 'var(--success)' }}>Правильно: 0</span>
+              <span style={{ color: 'var(--danger)' }}>Неправильно: 0</span>
+              <span style={{ color: 'var(--text-tertiary)' }}>Осталось: 0</span>
+            </div>
+
+            <div style={{
+              display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8,
+            }}>
+              {COMPLEXITY_OPTIONS.map(opt => (
+                <button
+                  key={opt}
+                  disabled
+                  style={{ ...optionBtnBase, cursor: 'default', opacity: 0.65 }}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
