@@ -12,7 +12,7 @@ const TRAININGS = [
     title: 'Сложность алгоритмов',
     subtitle: 'Смотри на код и угадывай его временную сложность',
     tag: 'Общее',
-    questions: 20,
+    questions: 100,
     component: AlgorithmComplexityTraining,
   },
   {

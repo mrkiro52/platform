@@ -122,86 +122,101 @@ export default function AlgorithmComplexityTraining({ onBack }) {
       )}
 
       {phase === 'question' && questions[currentIndex] && (
-        <div>
-          {/* Статистика */}
-          <div style={{
-            display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 20,
-            border: '1px solid var(--border-color)', borderRadius: 12, padding: '12px 16px',
-            background: 'var(--bg-tertiary)', fontSize: 13,
-          }}>
-            <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Всего: {total}</span>
-            <span style={{ color: 'var(--success)' }}>Правильно: {correctCount}</span>
-            <span style={{ color: 'var(--danger)' }}>Неправильно: {incorrectCount}</span>
-            <span style={{ color: 'var(--text-tertiary)' }}>Осталось: {unansweredCount}</span>
-          </div>
-
-          <div style={{ color: 'var(--text-tertiary)', fontSize: 12, marginBottom: 8 }}>
-            Задача {currentIndex + 1} из {total}
-          </div>
-
-          <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
-            {questions[currentIndex].title}
-          </h3>
-
-          <pre className="theory-code-block" style={{
-            padding: 16, margin: '0 0 20px', overflowX: 'auto', fontSize: 13, lineHeight: 1.6,
-            fontFamily: 'ui-monospace, monospace', color: 'var(--text-primary)',
-          }}>
-            {questions[currentIndex].code}
-          </pre>
-
-          <div key={currentIndex} style={{
-            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 8, marginBottom: 20,
-          }}>
-            {COMPLEXITY_OPTIONS.map(opt => {
-              const isCorrectOpt = opt === questions[currentIndex].answer
-              const isSelected = opt === selectedOption
-              let style = { ...optionBtnBase }
-              if (isAnswered) {
-                if (isCorrectOpt) {
-                  style = { ...style, borderColor: 'var(--success)', background: 'var(--success-dim)', color: 'var(--success)' }
-                } else if (isSelected) {
-                  style = { ...style, borderColor: 'var(--danger)', background: 'rgba(255,51,51,0.08)', color: 'var(--danger)' }
-                } else {
-                  style = { ...style, opacity: 0.5 }
-                }
-              }
-              return (
-                <button
-                  key={opt}
-                  onClick={e => { handleAnswer(opt); e.currentTarget.blur() }}
-                  disabled={isAnswered}
-                  style={{ ...style, cursor: isAnswered ? 'default' : 'pointer' }}
-                  onMouseEnter={e => { if (!isAnswered) { e.currentTarget.style.borderColor = 'var(--accent-lime)'; e.currentTarget.style.color = 'var(--accent-lime)' } }}
-                  onMouseLeave={e => { if (!isAnswered) { e.currentTarget.style.borderColor = 'var(--border-color)'; e.currentTarget.style.color = 'var(--text-primary)' } }}
-                >
-                  {opt}
-                </button>
-              )
-            })}
-          </div>
-
-          {isAnswered && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <span style={{
-                fontWeight: 700, fontSize: 14,
-                color: selectedOption === questions[currentIndex].answer ? 'var(--success)' : 'var(--danger)',
-              }}>
-                {selectedOption === questions[currentIndex].answer
-                  ? 'Правильно!'
-                  : `Неправильно. Верный ответ: ${questions[currentIndex].answer}`}
-              </span>
-              <button
-                onClick={e => { goNext(); e.currentTarget.blur() }}
-                style={{
-                  padding: '10px 24px', fontSize: 14, fontWeight: 600, border: 'none', borderRadius: 12,
-                  background: 'var(--accent-lime)', color: 'var(--on-accent)', cursor: 'pointer', outline: 'none',
-                }}
-              >
-                {currentIndex + 1 >= total ? 'Завершить' : 'Следующая задача'}
-              </button>
+        <div className="algo-split">
+          {/* Левая колонка: задача и код */}
+          <div className="algo-left">
+            <div style={{ color: 'var(--text-tertiary)', fontSize: 12, marginBottom: 8 }}>
+              Задача {currentIndex + 1} из {total}
             </div>
-          )}
+
+            <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
+              {questions[currentIndex].title}
+            </h3>
+
+            <pre className="theory-code-block" style={{
+              padding: 16, margin: 0, overflowX: 'auto', fontSize: 13, lineHeight: 1.6,
+              fontFamily: 'ui-monospace, monospace', color: 'var(--text-primary)',
+            }}>
+              {questions[currentIndex].code}
+            </pre>
+          </div>
+
+          {/* Правая колонка: статистика, варианты ответа и разбор */}
+          <div className="algo-right">
+            <div style={{
+              display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 16,
+              border: '1px solid var(--border-color)', borderRadius: 12, padding: '12px 16px',
+              background: 'var(--bg-tertiary)', fontSize: 13,
+            }}>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Всего: {total}</span>
+              <span style={{ color: 'var(--success)' }}>Правильно: {correctCount}</span>
+              <span style={{ color: 'var(--danger)' }}>Неправильно: {incorrectCount}</span>
+              <span style={{ color: 'var(--text-tertiary)' }}>Осталось: {unansweredCount}</span>
+            </div>
+
+            <div key={currentIndex} style={{
+              display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginBottom: 16,
+            }}>
+              {COMPLEXITY_OPTIONS.map(opt => {
+                const isCorrectOpt = opt === questions[currentIndex].answer
+                const isSelected = opt === selectedOption
+                let style = { ...optionBtnBase }
+                if (isAnswered) {
+                  if (isCorrectOpt) {
+                    style = { ...style, borderColor: 'var(--success)', background: 'var(--success-dim)', color: 'var(--success)' }
+                  } else if (isSelected) {
+                    style = { ...style, borderColor: 'var(--danger)', background: 'rgba(255,51,51,0.08)', color: 'var(--danger)' }
+                  } else {
+                    style = { ...style, opacity: 0.5 }
+                  }
+                }
+                return (
+                  <button
+                    key={opt}
+                    onClick={e => { handleAnswer(opt); e.currentTarget.blur() }}
+                    disabled={isAnswered}
+                    style={{ ...style, cursor: isAnswered ? 'default' : 'pointer' }}
+                    onMouseEnter={e => { if (!isAnswered) { e.currentTarget.style.borderColor = 'var(--accent-lime)'; e.currentTarget.style.color = 'var(--accent-lime)' } }}
+                    onMouseLeave={e => { if (!isAnswered) { e.currentTarget.style.borderColor = 'var(--border-color)'; e.currentTarget.style.color = 'var(--text-primary)' } }}
+                  >
+                    {opt}
+                  </button>
+                )
+              })}
+            </div>
+
+            {isAnswered && (
+              <div style={{
+                border: '1px solid var(--border-color)', borderRadius: 12, padding: 14,
+                background: 'var(--bg-tertiary)', display: 'flex', flexDirection: 'column', gap: 12,
+              }}>
+                <span style={{
+                  fontWeight: 700, fontSize: 14,
+                  color: selectedOption === questions[currentIndex].answer ? 'var(--success)' : 'var(--danger)',
+                }}>
+                  {selectedOption === questions[currentIndex].answer
+                    ? 'Правильно!'
+                    : `Неправильно. Верный ответ: ${questions[currentIndex].answer}`}
+                </span>
+                {questions[currentIndex].why && (
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
+                    {questions[currentIndex].why}
+                  </p>
+                )}
+                <div>
+                  <button
+                    onClick={e => { goNext(); e.currentTarget.blur() }}
+                    style={{
+                      padding: '10px 24px', fontSize: 14, fontWeight: 600, border: 'none', borderRadius: 12,
+                      background: 'var(--accent-lime)', color: 'var(--on-accent)', cursor: 'pointer', outline: 'none',
+                    }}
+                  >
+                    {currentIndex + 1 >= total ? 'Завершить' : 'Следующая задача'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
