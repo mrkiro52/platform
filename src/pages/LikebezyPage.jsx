@@ -13,6 +13,7 @@ const BackendInterviewLikbez = lazy(() => import('./likebezy/BackendInterviewLik
 const AvitoMlTestLikbez = lazy(() => import('./likebezy/AvitoMlTestLikbez'))
 const AvitoMlTestWinterLikbez = lazy(() => import('./likebezy/AvitoMlTestWinterLikbez'))
 const ItMarketLikbez = lazy(() => import('./likebezy/ItMarketLikbez'))
+const PytorchLikbez = lazy(() => import('./likebezy/PytorchLikbez'))
 
 const LIKEBEZY = [
   {
@@ -134,6 +135,18 @@ const LIKEBEZY = [
     questions: 63,
     topics: ['ndarray и dtype', 'Индексация и маски', 'View и copy', 'Broadcasting', 'Оси и агрегации', 'Линейная алгебра'],
     component: NumpyLikbez,
+  },
+  {
+    id: 'pytorch',
+    title: 'PyTorch',
+    subtitle: 'Полный инженерный курс: тензоры, Autograd, nn.Module, Attention и слои с нуля, AMP, DDP и 11 ловушек с собеседований',
+    tag: 'ML',
+    level: 'С нуля → Production',
+    time: '~80 мин',
+    chapters: 18,
+    questions: 20,
+    topics: ['Тензоры и Autograd', 'nn.Module и DataLoader', 'Attention и слои с нуля', 'Train loop и Checkpoints', 'AMP и DDP', 'Ловушки собеседований'],
+    component: PytorchLikbez,
   },
   {
     id: 'sql',
