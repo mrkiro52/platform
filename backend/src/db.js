@@ -1658,6 +1658,27 @@ function migrate() {
       console.log('✅ Migration 61 completed: seeded Dec 12 Algorithms recording (2 parts)')
     }).immediate()
   }
+  // Миграция 62: запись созвона 14 декабря (Алгоритмы: суть и реализация. Ч2)
+  if (db.pragma('user_version', { simple: true }) < 62) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 62) return
+      const exists = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video1126159408.mp4%'").get()
+      if (!exists) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Алгоритмы: суть и реализация. Ч2',
+          'Вторая встреча с разбором алгоритмов',
+          '2026-12-14',
+          'https://s3.regru.cloud/kirocamp/video1126159408.mp4',
+          new Date().toISOString()
+        )
+      }
+      db.pragma('user_version = 62')
+      console.log('✅ Migration 62 completed: seeded Dec 14 Algorithms Part 2 recording')
+    }).immediate()
+  }
 }
 
 migrate()

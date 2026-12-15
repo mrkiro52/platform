@@ -362,7 +362,7 @@ export default function WinterPresentationPage({ user }) {
         if (!alive) return
         const url = String(rec?.videoUrl || '')
         if (url.includes('part1.mp4')) setKind('advanced')
-        else if (url.includes('video1692349219.mp4')) setKind('algorithms')
+        else if (url.includes('video1692349219.mp4') || url.includes('video1126159408.mp4')) setKind('algorithms')
         else setKind('none')
       })
       .catch(() => { if (alive) setKind('none') })
