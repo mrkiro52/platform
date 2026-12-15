@@ -316,6 +316,7 @@ const NAV = [
   ] },
   { label: 'Платформа', items: [
     { id: 'users', path: '/users', label: 'Пользователи', icon: 'users', scopes: MAIN },
+    { id: 'python-arena', path: '/python-arena', label: 'Python Arena', icon: 'terminal', scopes: MAIN },
     { id: 'announcements', path: '/announcements', label: 'Объявления', icon: 'megaphone', scopes: MAIN },
     { id: 'programs', path: '/programs', label: 'Программы октября', icon: 'graduation-cap', scopes: MAIN },
     { id: 'vacancies', path: '/vacancies', label: 'Вакансии', icon: 'briefcase', scopes: MAIN },
@@ -343,6 +344,7 @@ const ROUTES = [
   { re: /^\/dashboard$/, page: 'dashboard', nav: 'dashboard', title: 'Дашборд', scopes: MAIN },
   { re: /^\/tasks$/, page: 'tasks', nav: 'tasks', title: 'Задачи', scopes: ALL },
   { re: /^\/users$/, page: 'users', nav: 'users', title: 'Пользователи', scopes: MAIN },
+  { re: /^\/python-arena$/, page: 'pythonArena', nav: 'python-arena', title: 'Python Arena', scopes: MAIN },
   { re: /^\/announcements$/, page: 'announcements', nav: 'announcements', title: 'Объявления', scopes: MAIN },
   { re: /^\/programs$/, page: 'programs', nav: 'programs', title: 'Программы октября', scopes: MAIN },
   { re: /^\/programs\/([a-z]+)$/, page: 'programDirection', nav: 'programs', title: 'Программы октября', scopes: MAIN, keys: ['dir'] },

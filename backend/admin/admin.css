@@ -1162,3 +1162,35 @@ a.kpi:hover{border-color:var(--lime-line)}
 .wrec-admin-url:hover{color:#9EDFFF}
 @media (max-width:1050px){.wrec-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){.wrec-admin-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ═══ Python Arena (раздел Платформа) ═══ */
+.arena-adm-avatar{overflow:hidden;padding:0}
+.arena-adm-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.arena-adm-prog{min-width:190px;max-width:250px}
+.arena-adm-prog-head{display:flex;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.arena-adm-prog-head b{color:var(--text);font-weight:700}
+.arena-adm-pct{color:var(--lime);font-weight:700;font-size:12px}
+.arena-adm-xp{margin-left:auto;color:var(--text3);font-family:var(--font-mono);font-size:11.5px}
+.arena-adm-bar{height:6px;border-radius:99px;background:var(--bg3);border:1px solid var(--border);overflow:hidden}
+.arena-adm-bar > span{display:block;height:100%;border-radius:99px;background:var(--lime);transition:width .25s}
+.arena-adm-chapters{display:flex;align-items:center;gap:10px}
+.arena-adm-dots{display:flex;align-items:center;gap:4px}
+.arena-adm-dot{width:9px;height:9px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);flex-shrink:0}
+.arena-adm-dot.is-partial{background:rgba(255,214,10,.35);border-color:var(--lime)}
+.arena-adm-dot.is-done{background:var(--green);border-color:var(--green)}
+.arena-adm-ch-count{font-size:12px;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+.arena-adm-stage{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.arena-adm-modal-body{max-height:66vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+.arena-adm-ch-block{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 14px}
+.arena-adm-ch-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:13px;color:var(--text)}
+.arena-adm-lvls{display:flex;flex-direction:column;gap:5px}
+.arena-adm-lvl{border-radius:8px;background:var(--bg2);border:1px solid var(--border);font-size:12.5px}
+.arena-adm-lvl.is-pending{display:flex;align-items:center;gap:10px;padding:7px 11px;opacity:.6}
+.arena-adm-lvl.is-done summary{display:flex;align-items:center;gap:10px;padding:8px 11px;cursor:pointer;list-style:none;user-select:none}
+.arena-adm-lvl.is-done summary::-webkit-details-marker{display:none}
+.arena-adm-lvl.is-done summary:hover{background:rgba(255,255,255,.025)}
+.arena-adm-lvl-num{font-family:var(--font-mono);font-size:11.5px;color:var(--text3);white-space:nowrap}
+.arena-adm-lvl-num.is-done{color:var(--green);display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.arena-adm-lvl-title{color:var(--text);font-weight:600;flex:1;min-width:0}
+.arena-adm-lvl-meta{font-size:11.5px;color:var(--text3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.arena-adm-code{margin:0;padding:10px 12px;border-top:1px solid var(--border);background:#09090c;color:var(--text);font-family:var(--font-mono);font-size:12px;line-height:1.55;overflow-x:auto;white-space:pre}
