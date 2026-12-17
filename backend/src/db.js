@@ -1679,6 +1679,36 @@ function migrate() {
       console.log('✅ Migration 62 completed: seeded Dec 14 Algorithms Part 2 recording')
     }).immediate()
   }
+  // Миграция 63: история мок-собеседований (только агрегированные результаты, без ответов и аудио)
+  if (db.pragma('user_version', { simple: true }) < 63) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 63) return
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS mock_interview_history (
+          id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id               INTEGER NOT NULL,
+          track                 TEXT    NOT NULL DEFAULT 'python',
+          selected_sections     TEXT    NOT NULL DEFAULT '[]',
+          selected_difficulties TEXT    NOT NULL DEFAULT '[]',
+          question_count        INTEGER NOT NULL,
+          answered_count        INTEGER NOT NULL DEFAULT 0,
+          skipped_count         INTEGER NOT NULL DEFAULT 0,
+          total_score           INTEGER NOT NULL DEFAULT 0,
+          max_score             INTEGER NOT NULL DEFAULT 0,
+          score_pct             INTEGER NOT NULL DEFAULT 0,
+          duration_sec          INTEGER NOT NULL DEFAULT 0,
+          model_name            TEXT    NOT NULL DEFAULT '',
+          section_breakdown     TEXT    NOT NULL DEFAULT '[]',
+          created_at            TEXT    NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_mock_history_user_created
+          ON mock_interview_history(user_id, created_at DESC);
+      `)
+      db.pragma('user_version = 63')
+      console.log('✅ Migration 63 completed: added mock_interview_history')
+    }).immediate()
+  }
 }
 
 migrate()
