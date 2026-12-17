@@ -11,9 +11,8 @@ const NAV_ITEMS = [
   { path: '/messages',      label: 'Сообщения', badge: 'messages' },
   { path: '/dating',        label: 'Знакомства' },
   { path: '/library',       label: 'Библиотека знаний' },
-  { path: '/python-arena',   label: 'Python Arena' },
-  { path: '/mock-interview', label: 'Мок Собеседования' },
-  { path: '/trainings',      label: 'Тренировки' },
+  { path: '/python-arena',  label: 'Python Arena' },
+  { path: '/trainings',     label: 'Тренировки' },
   { path: '/links',         label: 'Полезные ссылки' },
   { path: '/likebezy',      label: 'Полные ликбезы' },
   { path: '/antireels',     label: 'AntiReels' },
@@ -109,7 +108,6 @@ export default function Sidebar({
     if (path === '/autumn-camp') return location.pathname.startsWith('/autumn-camp')
     if (path === '/winter-camp') return location.pathname.startsWith('/winter-camp')
     if (path === '/python-arena') return location.pathname.startsWith('/python-arena')
-    if (path === '/mock-interview') return location.pathname.startsWith('/mock-interview')
     return location.pathname === path
   }
 

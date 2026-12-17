@@ -27,7 +27,6 @@ const SECTIONS = [
   ['/entrance/results', 'Результаты входного тестирования'],
   ['/entrance', 'Входное тестирование'],
   ['/python-arena', 'Python Arena'],
-  ['/mock-interview', 'Мок Собеседования'],
   ['/autumn-camp/block/deep', 'Углубляемся'],
   ['/autumn-camp/block/algo', 'Алгособес'],
   ['/autumn-camp/block/career', 'Карьера'],

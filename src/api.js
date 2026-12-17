@@ -147,14 +147,6 @@ export const api = {
   arenaCompleteLevel: (levelId, code) => req(`/api/python-arena/levels/${encodeURIComponent(levelId)}`, { method: 'PUT', body: JSON.stringify({ code }) }),
   arenaReset:         (confirm)       => req('/api/python-arena', { method: 'DELETE', body: JSON.stringify({ confirm }) }),
 
-  // Мок Собеседования: каталог, старт, голосовой STT, асинхронная оценка в воркере и история
-  mockInterviewCatalog:    ()        => req('/api/mock-interview/catalog'),
-  mockInterviewStart:      (payload) => req('/api/mock-interview/start', { method: 'POST', body: JSON.stringify(payload) }),
-  mockInterviewTranscribe: (blob)    => { const fd = new FormData(); fd.append('audio', blob, 'answer.webm'); return reqForm('/api/mock-interview/transcribe', fd) },
-  mockInterviewSubmit:     (payload) => req('/api/mock-interview/submit', { method: 'POST', body: JSON.stringify(payload) }),
-  mockInterviewJob:        (jobId)   => req(`/api/mock-interview/jobs/${encodeURIComponent(jobId)}`),
-  mockInterviewHistory:    ()        => req('/api/mock-interview/history'),
-
   // SQL-тренажёр: задания, схема базы и выполнение запросов
   sqlTrainer:   ()             => req('/api/sql-trainer'),
   sqlRun:       (sql, taskId)  => req('/api/sql-trainer/run', { method: 'POST', body: JSON.stringify({ sql, taskId }) }),

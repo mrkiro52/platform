@@ -45,7 +45,6 @@ const PAGE_RULES = [
   [/^\/messages(\/|$)/, 'messages'],
   [/^\/library(\/|$)/, 'library'],
   [/^\/trainings(\/|$)/, 'trainings'],
-  [/^\/mock-interview(\/|$)/, 'mock-interview'],
   [/^\/links$/, 'links'],
   [/^\/likebezy(\/|$)/, 'likebezy'],
   [/^\/antireels$/, 'antireels'],
