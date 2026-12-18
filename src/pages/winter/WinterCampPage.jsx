@@ -18,6 +18,7 @@ import '../../winter.css'
 const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const BY_DIRECTION = new Set(['base', 'core', 'final'])
+const UNLOCK_ALL_MONTHS_USERS = new Set(['kom1ssar', 'khani'])
 
 function Snowflake({ size = 22 }) {
   return (
@@ -198,7 +199,7 @@ function ModuleCards({ mod, entries, homework, visited }) {
   )
 }
 
-function Program({ program, route, active, onSelect, homework, visited, direction, todayIso }) {
+function Program({ program, route, active, onSelect, homework, visited, direction, todayIso, unlockAllMonths = false }) {
   return (
     <section className="wc-section" aria-labelledby="wc-program-title">
       <div className="wc-section-head">
@@ -213,7 +214,7 @@ function Program({ program, route, active, onSelect, homework, visited, directio
       <nav className="wc-plan wc-month-picker" aria-label="Месяцы программы">
         {program.map(({ month }) => {
           const { key, label, theme, start } = WINTER_MONTHS.find(item => item.n === month)
-          const locked = month > 1 && todayIso < start
+          const locked = !unlockAllMonths && month > 1 && todayIso < start
           return (
             <button key={key} type="button" className={`wc-plan-month${locked ? ' is-locked' : ''}`}
               aria-pressed={month === active.month} disabled={locked}
@@ -503,6 +504,7 @@ export default function WinterCampPage({ user }) {
   const route = useMemo(() => winterRoute(stages), [stages])
   const [selected, setSelected] = useState(null)
   const today = isoOf(now)
+  const unlockAllMonths = UNLOCK_ALL_MONTHS_USERS.has(String(user?.nickname || '').trim().toLowerCase())
   const currentMonth = WINTER_MONTHS.find(month => today <= month.end) || WINTER_MONTHS[WINTER_MONTHS.length - 1]
   const active = program.find(month => month.month === (selected ?? currentMonth.n))
   const [panelOrder, setPanelOrder] = useState(loadPanelOrder)
@@ -523,7 +525,7 @@ export default function WinterCampPage({ user }) {
     <section className="page active wc-page">
       <TopBar direction={direction} />
       <div className="wc-learning-layout">
-        <Program program={program} route={route} active={active} onSelect={setSelected} homework={homework} visited={visited} direction={direction} todayIso={today} />
+        <Program program={program} route={route} active={active} onSelect={setSelected} homework={homework} visited={visited} direction={direction} todayIso={today} unlockAllMonths={unlockAllMonths} />
         <aside className="wc-learning-aside" aria-label="Дополнения к программе">
           <section className="wc-card">
             <h2 className="wc-card-title">Дополнительные курсы</h2>
