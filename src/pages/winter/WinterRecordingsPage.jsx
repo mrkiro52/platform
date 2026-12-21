@@ -34,7 +34,9 @@ function hasPresentation(rec) {
     String(rec.id) === '2' ||
     url.includes('part1.mp4') ||
     url.includes('video1692349219.mp4') ||
-    url.includes('video1126159408.mp4')
+    url.includes('video1126159408.mp4') ||
+    url.includes('video1360439765.mp4') ||
+    url.includes('video1358422651.mp4')
   )
 }
 

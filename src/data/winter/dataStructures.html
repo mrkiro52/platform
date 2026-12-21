@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Структуры данных: от массива до деревьев — KIRO TEAM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #140f0a;
+    --bg-2: #1b140d;
+    --bg-soft: #211910;
+    --bg-card: #24190f;
+    --line: rgba(243,234,217,0.10);
+    --line-strong: rgba(243,234,217,0.18);
+    --text: #f5ecdc;
+    --text-dim: #b8a88d;
+    --text-faint: #7d6f5b;
+    --amber: #f2a93b;
+    --amber-soft: #f7c877;
+    --clay: #d9722e;
+    --green-ok: #92a878;
+    --red-x: #c9603f;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --display: 'Unbounded', sans-serif;
+    --body: 'Manrope', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{ background:var(--bg); color:var(--text); font-family:var(--body); height:100%; scroll-behavior:smooth; }
+  ::selection{ background:var(--amber); color:#1b140d; }
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:4px; }
+
+  #deck{ height:100vh; width:100vw; overflow-y:scroll; overflow-x:hidden; scroll-snap-type:y mandatory; }
+
+  .slide{
+    width:100vw; height:100vh;
+    scroll-snap-align:start; scroll-snap-stop:always;
+    position:relative; display:flex; flex-direction:column; justify-content:center;
+    padding:5.5vh 7vw 6.5vh 7vw;
+    background:
+      radial-gradient(1100px 600px at 88% -8%, rgba(242,169,59,0.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 108%, rgba(217,114,46,0.07), transparent 55%),
+      var(--bg);
+    overflow:hidden;
+    border-bottom:1px solid var(--line);
+  }
+  .slide-inner{ max-height:100%; overflow:auto; padding-right:4px; }
+
+  .brandmark{
+    position:absolute; top:4vh; right:7vw;
+    font-family:var(--mono); font-size:12px; letter-spacing:.04em; color:var(--text-faint);
+    display:flex; align-items:center; gap:8px;
+  }
+  .brandmark .dot{ width:6px; height:6px; border-radius:50%; background:var(--amber); }
+
+  .folio{ position:absolute; left:7vw; bottom:4vh; font-family:var(--mono); font-size:12px; color:var(--text-faint); display:flex; align-items:baseline; gap:10px; }
+  .folio .num{ color:var(--amber-soft); }
+  .folio .sep{ color:var(--line-strong); }
+
+  .progress{ position:absolute; right:7vw; bottom:4vh; display:flex; gap:4px; align-items:center; }
+  .progress .pip{ width:9px; height:3px; border-radius:2px; background:var(--line-strong); transition:background .25s ease, width .25s ease; }
+  .progress .pip.active{ background:var(--amber); width:18px; }
+
+  .navbtn{
+    position:fixed; right:7vw; width:40px; height:40px; border-radius:50%;
+    border:1px solid var(--line-strong); background:rgba(20,15,10,0.6); backdrop-filter:blur(6px);
+    color:var(--text-dim); display:flex; align-items:center; justify-content:center; cursor:pointer;
+    z-index:50; transition:border-color .2s, color .2s, transform .15s;
+  }
+  .navbtn:hover{ border-color:var(--amber); color:var(--amber); transform:translateY(-1px); }
+  #navUp{ bottom:10vh; }
+  #navDown{ bottom:10vh; transform:translateX(56px); }
+  #navDown:hover{ transform:translateX(56px) translateY(-1px); }
+
+  .kicker{ font-family:var(--mono); font-size:12.5px; color:var(--amber-soft); letter-spacing:.02em; margin-bottom:1.2vh; }
+  h1.title{ font-family:var(--display); font-weight:700; font-size:clamp(36px, 4.8vw, 76px); line-height:1.05; letter-spacing:-0.01em; }
+  h2.heading{ font-family:var(--display); font-weight:600; font-size:clamp(24px, 2.8vw, 42px); line-height:1.1; letter-spacing:-0.005em; max-width:24ch; }
+  p.lede{ font-size:clamp(14.5px, 1.1vw, 18px); color:var(--text-dim); line-height:1.55; max-width:58ch; margin-top:1.4vh; }
+
+  .row{ display:flex; gap:4vw; align-items:flex-start; }
+  .col{ flex:1; min-width:0; }
+  .col-wide{ flex:1.25; }
+  .content-top{ margin-bottom:2.4vh; }
+
+  .grid{ display:grid; gap:12px; margin-top:2.2vh; }
+  .grid-2{ grid-template-columns:repeat(2, 1fr); }
+  .grid-3{ grid-template-columns:repeat(3, 1fr); }
+  .grid-4{ grid-template-columns:repeat(4, 1fr); }
+
+  .card{ background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
+  .card h3{ font-family:var(--display); font-weight:600; font-size:15px; color:var(--amber-soft); margin-bottom:6px; }
+  .card p{ font-size:13.5px; color:var(--text-dim); line-height:1.5; }
+
+  .code{
+    background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:14px 18px; font-family:var(--mono); font-size:13px; line-height:1.55; color:var(--text);
+    overflow:auto; white-space:pre;
+  }
+  .code.sm{ font-size:12.2px; line-height:1.5; }
+  .code-label{ font-family:var(--mono); font-size:11px; color:var(--text-faint); margin-bottom:6px; letter-spacing:.02em; }
+  .out{ margin-top:8px; border-left:2px solid var(--line-strong); padding:7px 0 7px 14px; font-family:var(--mono); font-size:12.5px; color:var(--text-faint); }
+  .kw{ color:var(--amber-soft); } .str{ color:var(--green-ok); } .com{ color:var(--text-faint); font-style:italic; }
+  .num{ color:var(--clay); } .fn{ color:#e8c98a; }
+
+  table.cmp{ width:100%; border-collapse:collapse; margin-top:2vh; font-size:13.5px; }
+  table.cmp th{ text-align:left; font-family:var(--display); font-weight:500; font-size:12px; color:var(--amber-soft); padding:8px 13px; border-bottom:1px solid var(--line-strong); }
+  table.cmp td{ padding:9px 13px; border-bottom:1px solid var(--line); color:var(--text-dim); }
+  table.cmp tr td:first-child, table.cmp tr th:first-child{ color:var(--text); font-family:var(--mono); font-size:12.5px; }
+  table.cmp.mono td{ font-family:var(--mono); font-size:12.5px; }
+  .ok{ color:var(--green-ok); } .no{ color:var(--red-x); } .mid{ color:var(--amber-soft); }
+
+  ul.plain{ margin-top:1.6vh; }
+  ul.plain li{ list-style:none; display:flex; gap:11px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; color:var(--text-dim); align-items:baseline; line-height:1.5; }
+  ul.plain li:last-child{ border-bottom:none; }
+  ul.plain li .mk{ width:6px; height:6px; border-radius:50%; background:var(--amber); flex:none; transform:translateY(-3px); }
+  ul.plain li b{ color:var(--text); font-weight:600; }
+
+  .callout{ border-left:3px solid var(--amber); background:var(--bg-card); padding:11px 17px; border-radius:0 var(--radius-sm) var(--radius-sm) 0; margin-top:2vh; font-size:13px; color:var(--text-dim); line-height:1.55; max-width:82ch; }
+  .callout b{ color:var(--amber-soft); }
+  .callout-label{ font-family:var(--mono); font-size:10.5px; color:var(--amber); letter-spacing:.03em; display:block; margin-bottom:4px; }
+
+  /* schema blocks */
+  .cells{ display:flex; gap:4px; margin-top:1.6vh; flex-wrap:wrap; }
+  .cell{ min-width:56px; padding:12px 8px; text-align:center; background:var(--bg-card); border:1px solid var(--line-strong); border-radius:6px; font-family:var(--mono); font-size:13px; color:var(--text); }
+  .cell .addr{ display:block; font-size:10px; color:var(--text-faint); margin-top:5px; }
+  .cell.empty{ background:transparent; border-style:dashed; color:var(--text-faint); }
+  .cell.hl{ border-color:var(--amber); color:var(--amber-soft); }
+
+  .chain{ display:flex; align-items:center; gap:0; margin-top:1.6vh; flex-wrap:wrap; }
+  .node{ display:flex; border:1px solid var(--line-strong); border-radius:6px; overflow:hidden; font-family:var(--mono); font-size:12.5px; }
+  .node .val{ padding:10px 13px; background:var(--bg-card); color:var(--text); }
+  .node .ptr{ padding:10px 11px; background:var(--bg-soft); color:var(--amber-soft); border-left:1px solid var(--line-strong); }
+  .arrow{ padding:0 8px; color:var(--amber); font-family:var(--mono); font-size:14px; }
+  .nil{ font-family:var(--mono); font-size:12px; color:var(--text-faint); padding-left:4px; }
+
+  .diagram{
+    background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--radius);
+    padding:10px 14px; display:flex; align-items:center; justify-content:center;
+  }
+  .diagram svg{ width:100%; height:auto; display:block; }
+
+  .title-slide{ align-items:flex-start; }
+  .title-badge{ font-family:var(--mono); font-size:13px; color:var(--text-dim); border:1px solid var(--line-strong); border-radius:30px; padding:7px 16px; margin-bottom:3.2vh; }
+  .title-badge span{ color:var(--amber); }
+  .glyphrow{ position:absolute; right:6vw; bottom:8vh; display:flex; gap:14px; opacity:.9; }
+  .glyph{ width:56px; height:56px; border-radius:50%; border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:17px; color:var(--amber-soft); animation:drift 7s ease-in-out infinite; }
+  .glyph:nth-child(2){ animation-delay:.9s; } .glyph:nth-child(3){ animation-delay:1.8s; }
+  @keyframes drift{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-10px); } }
+  @media (prefers-reduced-motion: reduce){ .glyph{ animation:none; } }
+
+  .slide.section{ background: radial-gradient(1200px 700px at 50% 120%, rgba(242,169,59,0.09), transparent 60%), var(--bg-2); align-items:flex-start; }
+  .section .idx{ font-family:var(--mono); font-size:14px; color:var(--amber-soft); margin-bottom:1.8vh; }
+  .section ul.topics{ margin-top:3.2vh; display:grid; grid-template-columns:repeat(2, 1fr); gap:9px 40px; max-width:820px; }
+  .section ul.topics li{ list-style:none; font-size:14px; color:var(--text-dim); font-family:var(--mono); display:flex; gap:10px; }
+  .section ul.topics li::before{ content:"\2192"; color:var(--amber); }
+
+  .slide.closing{ align-items:flex-start; justify-content:center; }
+  .closing h1{ font-family:var(--display); font-weight:700; font-size:clamp(36px, 5vw, 74px); line-height:1.08; }
+
+  @media (max-width: 900px){
+    .grid-4{ grid-template-columns:repeat(2,1fr); } .grid-3{ grid-template-columns:repeat(2,1fr); } .grid-2{ grid-template-columns:1fr; }
+    .row{ flex-direction:column; gap:2.4vh; } .section ul.topics{ grid-template-columns:1fr; }
+  }
+  @media (max-height: 680px){ h1.title{ font-size:clamp(26px,5.4vw,48px); } h2.heading{ font-size:clamp(19px,3.4vw,28px); } .code{ font-size:11.8px; } }
+</style>
+</head>
+<body>
+
+<button class="navbtn" id="navUp" aria-label="Предыдущий слайд">&#8593;</button>
+<button class="navbtn" id="navDown" aria-label="Следующий слайд">&#8595;</button>
+
+<div id="deck">
+
+<!-- 01 TITLE -->
+<section class="slide title-slide">
+  <div class="brandmark"><span class="dot"></span>KIRO TEAM · DATA STRUCTURES</div>
+  <div class="slide-inner">
+    <div class="title-badge">Занятие <span>·</span> алгоритмическая подготовка</div>
+    <h1 class="title">Структуры данных:<br>от массива до деревьев</h1>
+    <p class="lede">Как данные лежат в памяти, почему одни операции быстрые, а другие медленные, и как написать каждую структуру на Python своими руками.</p>
+  </div>
+  <div class="glyphrow"><div class="glyph">[ ]</div><div class="glyph">&#8594;</div><div class="glyph">{ }</div></div>
+  <div class="folio"><span class="num">01</span><span class="sep">/</span><span>40</span></div>
+</section>
+
+<!-- 02 Зачем -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">С чего начинается разговор</div>
+      <h2 class="heading">Зачем знать структуры данных</h2>
+      <p class="lede">Структура данных — это способ организовать данные в памяти так, чтобы нужные операции работали быстро. Выбор структуры определяет скорость программы сильнее, чем оптимизация отдельных строк кода.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>Компромисс есть всегда</h3>
+        <p>Быстрый поиск обычно стоит дополнительной памяти. Быстрая вставка — потери в скорости доступа по индексу. Идеальной структуры не существует.</p>
+      </div>
+      <div class="card">
+        <h3>Big O описывает рост</h3>
+        <p>O(1), O(log n), O(n) — не про секунды, а про то, как растёт время при увеличении объёма данных. На 10 элементах разницы нет, на 10 миллионах — колоссальная.</p>
+      </div>
+      <div class="card">
+        <h3>Это язык индустрии</h3>
+        <p>«Возьмём хеш-таблицу», «обойдём граф в ширину» — общий словарь, на котором разработчики договариваются о решении за 30 секунд.</p>
+      </div>
+    </div>
+    <table class="cmp">
+      <tr><th>Сложность</th><th>Название</th><th>n = 1 000 000</th><th>Пример</th></tr>
+      <tr><td>O(1)</td><td>константная</td><td class="ok">1 операция</td><td>доступ по индексу, поиск в dict</td></tr>
+      <tr><td>O(log n)</td><td>логарифмическая</td><td class="ok">~20 операций</td><td>поиск в сбалансированном дереве</td></tr>
+      <tr><td>O(n)</td><td>линейная</td><td class="mid">1 000 000</td><td>перебор списка</td></tr>
+      <tr><td>O(n log n)</td><td>линейно-логарифмическая</td><td class="mid">~20 000 000</td><td>сортировка</td></tr>
+      <tr><td>O(n&#178;)</td><td>квадратичная</td><td class="no">10&#185;&#178; — не дождётесь</td><td>вложенные циклы</td></tr>
+    </table>
+  </div>
+  <div class="folio"><span class="num">02</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 03 SECTION Массив -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 01</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Массив</h2>
+    <p class="lede" style="margin-top:1.6vh;">Базовая структура, на которой построено почти всё остальное.</p>
+    <ul class="topics">
+      <li>Устройство в памяти</li>
+      <li>Почему индексация O(1)</li>
+      <li>Статические и динамические</li>
+      <li>Сложности операций</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">03</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 04 Массив: устройство -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Массив: как он устроен на самом деле</h2>
+      <p class="lede">Массив — это непрерывный участок памяти, разбитый на ячейки одинакового размера. Элементы лежат подряд, без промежутков, и у структуры есть только адрес начала и размер элемента.</p>
+    </div>
+    <div class="cells">
+      <div class="cell">10<span class="addr">1000</span></div>
+      <div class="cell">20<span class="addr">1008</span></div>
+      <div class="cell hl">30<span class="addr">1016</span></div>
+      <div class="cell">40<span class="addr">1024</span></div>
+      <div class="cell">50<span class="addr">1032</span></div>
+    </div>
+    <div class="row" style="margin-top:2.6vh;">
+      <div class="col">
+        <ul class="plain">
+          <li><span class="mk"></span><span>Адрес элемента вычисляется формулой: <b>base + i &#215; size</b></span></li>
+          <li><span class="mk"></span><span>Для arr[2]: 1000 + 2 &#215; 8 = <b>1016</b> — одна арифметическая операция</span></li>
+          <li><span class="mk"></span><span>Поэтому доступ по индексу — <b>O(1)</b> независимо от размера массива</span></li>
+          <li><span class="mk"></span><span>Все элементы обязаны быть одного типа и размера — иначе формула не работает</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="callout" style="margin-top:0;"><span class="callout-label">Почему вставка в середину медленная</span>Чтобы вставить элемент в позицию 1, нужно физически сдвинуть все последующие элементы вправо. Это <b>O(n)</b> операций копирования. Та же история с удалением — «дырок» в непрерывной памяти быть не может.</div>
+        <div class="callout"><span class="callout-label">Бонус к скорости</span>Непрерывность даёт <b>локальность кэша</b>: процессор подтягивает соседние ячейки в кэш одним блоком, поэтому перебор массива реально быстрее перебора связного списка, даже при одинаковом O(n).</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">04</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 05 Массив: виды и сложности -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Виды и применение</div>
+      <h2 class="heading">Виды массивов и сложности операций</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="grid grid-2" style="margin-top:0;">
+          <div class="card"><h3>Статический</h3><p>Размер фиксирован при создании. C, Java. В Python — модуль <b>array</b> и numpy-массивы.</p></div>
+          <div class="card"><h3>Динамический</h3><p>Умеет расти при заполнении. Это list в Python, vector в C++, ArrayList в Java.</p></div>
+          <div class="card"><h3>Одномерный</h3><p>Обычная последовательность: arr[i].</p></div>
+          <div class="card"><h3>Многомерный</h3><p>Матрицы и тензоры: arr[i][j]. Изображения, таблицы, веса нейросетей.</p></div>
+        </div>
+        <div class="callout"><span class="callout-label">Где используется</span>Буферы ввода-вывода, изображения (пиксели), звук (сэмплы), матрицы в ML, реализация других структур — стеков, очередей, хеш-таблиц и куч.</div>
+      </div>
+      <div class="col">
+        <table class="cmp" style="margin-top:0;">
+          <tr><th>Операция</th><th>Сложность</th><th>Почему</th></tr>
+          <tr><td>arr[i]</td><td class="ok">O(1)</td><td>адрес вычисляется формулой</td></tr>
+          <tr><td>arr[i] = x</td><td class="ok">O(1)</td><td>запись по адресу</td></tr>
+          <tr><td>поиск значения</td><td class="no">O(n)</td><td>нужно перебрать элементы</td></tr>
+          <tr><td>вставка в конец</td><td class="ok">O(1)*</td><td>*если есть свободное место</td></tr>
+          <tr><td>вставка в середину</td><td class="no">O(n)</td><td>сдвиг хвоста вправо</td></tr>
+          <tr><td>удаление из середины</td><td class="no">O(n)</td><td>сдвиг хвоста влево</td></tr>
+        </table>
+        <div class="code-label" style="margin-top:2.2vh;">array_module.py</div>
+        <pre class="code sm" data-lang="py">from array import array
+
+# 'i' — тип элементов: signed int
+a = array('i', [1, 2, 3])
+a.append(4)
+a[0]           # 1</pre>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">05</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 06 SECTION list -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 02</div>
+    <h2 class="title" style="font-size:clamp(30px,4vw,54px);">Список Python:<br>массив, который умеет расти</h2>
+    <ul class="topics">
+      <li>Массив указателей</li>
+      <li>Over-allocation</li>
+      <li>Амортизированная сложность</li>
+      <li>Своя реализация</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">06</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 07 list: устройство -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Суть структуры</div>
+      <h2 class="heading">Что такое list на самом деле</h2>
+      <p class="lede">Python-список — это динамический массив <b style="color:var(--text)">указателей</b> на объекты. Сами объекты лежат где угодно в куче, а в непрерывной памяти хранятся только адреса — поэтому список может содержать значения разных типов.</p>
+    </div>
+    <div class="cells">
+      <div class="cell">&#8594; int<span class="addr">ptr 0</span></div>
+      <div class="cell">&#8594; str<span class="addr">ptr 1</span></div>
+      <div class="cell">&#8594; list<span class="addr">ptr 2</span></div>
+      <div class="cell empty">&#183;<span class="addr">свободно</span></div>
+      <div class="cell empty">&#183;<span class="addr">свободно</span></div>
+    </div>
+    <div class="row" style="margin-top:2.4vh;">
+      <div class="col">
+        <ul class="plain">
+          <li><span class="mk"></span><span><b>size</b> — сколько элементов реально лежит</span></li>
+          <li><span class="mk"></span><span><b>capacity</b> — сколько ячеек выделено под массив</span></li>
+          <li><span class="mk"></span><span>При <b>size == capacity</b> выделяется новый блок большего размера, всё копируется, старый освобождается</span></li>
+          <li><span class="mk"></span><span>CPython растит с запасом — примерно <b>&#215;1.125</b> плюс константа, а не в два раза</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="code-label">growth.py</div>
+        <pre class="code sm" data-lang="py">import sys
+
+lst = []
+prev = sys.getsizeof(lst)
+for i in range(10):
+    lst.append(i)
+    cur = sys.getsizeof(lst)
+    if cur != prev:
+        print(f"len={len(lst):&gt;3}  bytes={cur}")
+        prev = cur</pre>
+        <div class="out">len=  1  bytes=88<br>len=  5  bytes=120<br>len=  9  bytes=184</div>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Амортизированная O(1)</span>Один <b>append</b> иногда стоит O(n) из-за копирования, но такие моменты редки и с ростом размера всё реже. Средняя стоимость на операцию — константа. Это и называют <b>амортизированной</b> сложностью.</div>
+  </div>
+  <div class="folio"><span class="num">07</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 08 list: методы -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Методы и их цена</div>
+      <h2 class="heading">Операции списка и их сложность</h2>
+    </div>
+    <div class="row">
+      <div class="col col-wide">
+        <table class="cmp" style="margin-top:0;">
+          <tr><th>Метод</th><th>Что делает</th><th>Сложность</th></tr>
+          <tr><td>append(x)</td><td>добавить в конец</td><td class="ok">O(1) аморт.</td></tr>
+          <tr><td>pop()</td><td>снять последний</td><td class="ok">O(1)</td></tr>
+          <tr><td>pop(0)</td><td>снять первый</td><td class="no">O(n)</td></tr>
+          <tr><td>insert(i, x)</td><td>вставить по индексу</td><td class="no">O(n)</td></tr>
+          <tr><td>remove(x)</td><td>удалить первое вхождение</td><td class="no">O(n)</td></tr>
+          <tr><td>extend(it)</td><td>добавить все элементы</td><td class="mid">O(k)</td></tr>
+          <tr><td>x in lst</td><td>проверка вхождения</td><td class="no">O(n)</td></tr>
+          <tr><td>lst[i]</td><td>доступ по индексу</td><td class="ok">O(1)</td></tr>
+          <tr><td>sort()</td><td>сортировка на месте</td><td class="mid">O(n log n)</td></tr>
+          <tr><td>len(lst)</td><td>длина</td><td class="ok">O(1)</td></tr>
+        </table>
+      </div>
+      <div class="col">
+        <div class="code-label">list_ops.py</div>
+        <pre class="code sm" data-lang="py">lst = [3, 1, 2]
+
+lst.append(4)        # [3, 1, 2, 4]
+lst.insert(0, 0)     # [0, 3, 1, 2, 4]
+lst.remove(1)        # [0, 3, 2, 4]
+lst.pop()            # 4
+lst.sort()           # [0, 2, 3]
+lst[::-1]            # [3, 2, 0]
+
+# копия vs ссылка
+a = [1, 2]
+b = a           # та же ссылка
+c = a.copy()    # новый список</pre>
+        <div class="callout"><span class="callout-label">Подвох</span><b>sort()</b> меняет список на месте и возвращает None, <b>sorted()</b> возвращает новый список. Если нужна очередь — не используйте <b>pop(0)</b>, берите deque.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">08</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 09 list: своя реализация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Пишем динамический массив сами</h2>
+      <p class="lede">Чтобы увидеть механику роста, соберём упрощённый аналог list поверх ctypes-массива фиксированного размера.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">dynamic_array.py</div>
+        <pre class="code sm" data-lang="py">import ctypes
+
+class DynamicArray:
+    def __init__(self):
+        self._n = 0            # сколько занято
+        self._capacity = 1     # сколько выделено
+        self._A = self._make_array(self._capacity)
+
+    def _make_array(self, capacity):
+        return (capacity * ctypes.py_object)()
+
+    def __len__(self):
+        return self._n
+
+    def __getitem__(self, i):
+        if not 0 &lt;= i &lt; self._n:
+            raise IndexError("индекс вне диапазона")
+        return self._A[i]        # O(1)</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">dynamic_array.py (продолжение)</div>
+        <pre class="code sm" data-lang="py">    def append(self, obj):
+        if self._n == self._capacity:
+            self._resize(2 * self._capacity)
+        self._A[self._n] = obj
+        self._n += 1
+
+    def _resize(self, new_cap):
+        B = self._make_array(new_cap)
+        for i in range(self._n):     # O(n) копирование
+            B[i] = self._A[i]
+        self._A = B
+        self._capacity = new_cap
+
+    def insert(self, i, obj):
+        if self._n == self._capacity:
+            self._resize(2 * self._capacity)
+        for j in range(self._n, i, -1):   # сдвиг вправо
+            self._A[j] = self._A[j - 1]
+        self._A[i] = obj
+        self._n += 1</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Вывод</span>Весь «рост» списка — это <b>перевыделение памяти и копирование</b>. Если заранее известен размер, выгоднее создать список сразу нужной длины: <b>[None] * n</b>.</div>
+  </div>
+  <div class="folio"><span class="num">09</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 10 SECTION связные списки -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 03</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Связные списки</h2>
+    <ul class="topics">
+      <li>Односвязный список</li>
+      <li>Реализация и методы</li>
+      <li>Двусвязный список</li>
+      <li>Сравнение с массивом</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">10</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 11 Односвязный: определение -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Односвязный список</h2>
+      <p class="lede">Цепочка узлов, разбросанных по памяти. Каждый узел хранит значение и ссылку на следующий узел. Последний ссылается на None. Точка входа — указатель <b style="color:var(--text)">head</b>.</p>
+    </div>
+    <div class="diagram" style="margin-top:1.4vh;">
+      <svg viewBox="0 0 820 118" style="max-height:112px;" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-sll" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f2a93b"/>
+          </marker>
+        </defs>
+        <!-- head pointer -->
+        <rect x="10" y="34" width="66" height="34" rx="6" fill="#24190f" stroke="#f2a93b" stroke-width="1.5"/>
+        <text x="43" y="55" fill="#f7c877" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="600">head</text>
+        <line x1="76" y1="51" x2="114" y2="51" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-sll)"/>
+
+        <!-- Node 1 -->
+        <rect x="120" y="24" width="128" height="54" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="186" y1="24" x2="186" y2="78" stroke="rgba(243,234,217,0.18)" stroke-width="1.5"/>
+        <text x="153" y="57" fill="#f5ecdc" font-family="JetBrains Mono" font-size="16" text-anchor="middle" font-weight="700">10</text>
+        <text x="217" y="55" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">next</text>
+        <text x="184" y="98" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">0x1A04 (value | next)</text>
+        <line x1="248" y1="51" x2="294" y2="51" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-sll)"/>
+
+        <!-- Node 2 -->
+        <rect x="300" y="24" width="128" height="54" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="366" y1="24" x2="366" y2="78" stroke="rgba(243,234,217,0.18)" stroke-width="1.5"/>
+        <text x="333" y="57" fill="#f5ecdc" font-family="JetBrains Mono" font-size="16" text-anchor="middle" font-weight="700">20</text>
+        <text x="397" y="55" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">next</text>
+        <text x="364" y="98" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">0x4F20 (случайный адрес)</text>
+        <line x1="428" y1="51" x2="474" y2="51" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-sll)"/>
+
+        <!-- Node 3 -->
+        <rect x="480" y="24" width="128" height="54" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="546" y1="24" x2="546" y2="78" stroke="rgba(243,234,217,0.18)" stroke-width="1.5"/>
+        <text x="513" y="57" fill="#f5ecdc" font-family="JetBrains Mono" font-size="16" text-anchor="middle" font-weight="700">30</text>
+        <text x="577" y="55" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">next</text>
+        <text x="544" y="98" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">0x08B8 (конец списка)</text>
+        <line x1="608" y1="51" x2="654" y2="51" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-sll)"/>
+
+        <!-- None -->
+        <rect x="660" y="34" width="76" height="34" rx="6" fill="transparent" stroke="rgba(243,234,217,0.2)" stroke-dasharray="4 4"/>
+        <text x="698" y="55" fill="#7d6f5b" font-family="JetBrains Mono" font-size="13" text-anchor="middle">None</text>
+      </svg>
+    </div>
+    <div class="row" style="margin-top:2.4vh;">
+      <div class="col">
+        <h3 style="font-family:var(--display); font-size:15px; color:var(--amber-soft); margin-bottom:8px;">Зачем нужен</h3>
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span>Вставка и удаление в начале — <b>O(1)</b>, без сдвигов</span></li>
+          <li><span class="mk"></span><span>Размер меняется без перевыделения всего блока памяти</span></li>
+          <li><span class="mk"></span><span>Память берётся по одному узлу — не нужен большой непрерывный кусок</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3 style="font-family:var(--display); font-size:15px; color:var(--amber-soft); margin-bottom:8px;">Чем платим</h3>
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span>Нет доступа по индексу — только последовательный проход <b>O(n)</b></span></li>
+          <li><span class="mk"></span><span>Каждый узел тратит лишнюю память на ссылку</span></li>
+          <li><span class="mk"></span><span>Плохая локальность кэша — узлы разбросаны по памяти</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Где используется</span>Реализация стеков и очередей, цепочки в хеш-таблицах при коллизиях, списки свободных блоков в аллокаторах памяти, undo-история, структура <b>LRU-кэша</b> (в связке с хеш-таблицей).</div>
+  </div>
+  <div class="folio"><span class="num">11</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 12 Односвязный: реализация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Узел и базовые операции</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">linked_list.py</div>
+        <pre class="code sm" data-lang="py">class Node:
+    __slots__ = ("value", "next")
+
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
+
+
+class LinkedList:
+    def __init__(self):
+        self.head = None
+        self._size = 0
+
+    def __len__(self):
+        return self._size
+
+    def push_front(self, value):        # O(1)
+        self.head = Node(value, self.head)
+        self._size += 1
+
+    def pop_front(self):                # O(1)
+        if self.head is None:
+            raise IndexError("список пуст")
+        value = self.head.value
+        self.head = self.head.next
+        self._size -= 1
+        return value</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">linked_list.py (продолжение)</div>
+        <pre class="code sm" data-lang="py">    def append(self, value):            # O(n)
+        node = Node(value)
+        if self.head is None:
+            self.head = node
+        else:
+            cur = self.head
+            while cur.next:
+                cur = cur.next
+            cur.next = node
+        self._size += 1
+
+    def find(self, value):              # O(n)
+        cur = self.head
+        while cur:
+            if cur.value == value:
+                return cur
+            cur = cur.next
+        return None
+
+    def __iter__(self):
+        cur = self.head
+        while cur:
+            yield cur.value
+            cur = cur.next
+
+    def __repr__(self):
+        return " -&gt; ".join(map(str, self)) or "empty"</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Деталь</span><b>__slots__</b> убирает у узла словарь атрибутов — для структуры из миллионов узлов это заметная экономия памяти. <b>__iter__</b> через yield делает список пригодным для <b>for</b> и <b>list()</b>.</div>
+  </div>
+  <div class="folio"><span class="num">12</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 13 Односвязный: удаление и разворот -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Классические задачи</div>
+      <h2 class="heading">Удаление по значению и разворот списка</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">удаление узла</div>
+        <pre class="code sm" data-lang="py">    def remove(self, value):            # O(n)
+        prev, cur = None, self.head
+        while cur:
+            if cur.value == value:
+                if prev is None:
+                    self.head = cur.next
+                else:
+                    prev.next = cur.next
+                self._size -= 1
+                return True
+            prev, cur = cur, cur.next
+        return False</pre>
+        <div class="callout"><span class="callout-label">Суть</span>Чтобы удалить узел, нужен <b>предыдущий</b> — именно поэтому идём парой указателей prev/cur. В двусвязном списке это ограничение исчезает.</div>
+      </div>
+      <div class="col">
+        <div class="code-label">разворот за O(n) и O(1) памяти</div>
+        <pre class="code sm" data-lang="py">    def reverse(self):
+        prev = None
+        cur = self.head
+        while cur:
+            nxt = cur.next    # запомнили хвост
+            cur.next = prev   # развернули ссылку
+            prev = cur        # сдвинули окно
+            cur = nxt
+        self.head = prev</pre>
+        <div class="code-label" style="margin-top:1.6vh;">использование</div>
+        <pre class="code sm" data-lang="py">ll = LinkedList()
+for x in [3, 2, 1]:
+    ll.push_front(x)
+print(ll)        # 1 -&gt; 2 -&gt; 3
+ll.reverse()
+print(ll)        # 3 -&gt; 2 -&gt; 1</pre>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">13</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 14 Двусвязный -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Двусвязный список</h2>
+      <p class="lede">Каждый узел хранит ссылки в <b style="color:var(--text)">обе</b> стороны: prev и next. У структуры два указателя — head и tail. Платим лишней ссылкой в каждом узле, получаем движение в обе стороны и удаление известного узла за O(1).</p>
+    </div>
+    <div class="diagram" style="margin-top:1.4vh;">
+      <svg viewBox="0 0 860 124" style="max-height:112px;" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-dll" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f2a93b"/>
+          </marker>
+          <marker id="arr-dll-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#92a878"/>
+          </marker>
+        </defs>
+        <!-- None left -->
+        <rect x="10" y="38" width="60" height="32" rx="6" fill="transparent" stroke="rgba(243,234,217,0.2)" stroke-dasharray="4 4"/>
+        <text x="40" y="58" fill="#7d6f5b" font-family="JetBrains Mono" font-size="12" text-anchor="middle">None</text>
+        <line x1="112" y1="54" x2="76" y2="54" stroke="#92a878" stroke-width="1.8" marker-end="url(#arr-dll-dim)"/>
+
+        <!-- Node 1 -->
+        <rect x="116" y="28" width="166" height="52" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="166" y1="28" x2="166" y2="80" stroke="rgba(243,234,217,0.16)" stroke-width="1.5"/>
+        <line x1="232" y1="28" x2="232" y2="80" stroke="rgba(243,234,217,0.16)" stroke-width="1.5"/>
+        <text x="141" y="58" fill="#92a878" font-family="JetBrains Mono" font-size="11" text-anchor="middle">prev</text>
+        <text x="199" y="60" fill="#f5ecdc" font-family="JetBrains Mono" font-size="16" text-anchor="middle" font-weight="700">10</text>
+        <text x="257" y="58" fill="#f7c877" font-family="JetBrains Mono" font-size="11" text-anchor="middle">next</text>
+        <text x="199" y="16" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">↓ head</text>
+
+        <!-- Arrows 1 <-> 2 -->
+        <line x1="282" y1="44" x2="334" y2="44" stroke="#f2a93b" stroke-width="1.8" marker-end="url(#arr-dll)"/>
+        <line x1="338" y1="64" x2="286" y2="64" stroke="#92a878" stroke-width="1.8" marker-end="url(#arr-dll-dim)"/>
+
+        <!-- Node 2 -->
+        <rect x="340" y="28" width="166" height="52" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="390" y1="28" x2="390" y2="80" stroke="rgba(243,234,217,0.16)" stroke-width="1.5"/>
+        <line x1="456" y1="28" x2="456" y2="80" stroke="rgba(243,234,217,0.16)" stroke-width="1.5"/>
+        <text x="365" y="58" fill="#92a878" font-family="JetBrains Mono" font-size="11" text-anchor="middle">prev</text>
+        <text x="423" y="60" fill="#f5ecdc" font-family="JetBrains Mono" font-size="16" text-anchor="middle" font-weight="700">20</text>
+        <text x="481" y="58" fill="#f7c877" font-family="JetBrains Mono" font-size="11" text-anchor="middle">next</text>
+
+        <!-- Arrows 2 <-> 3 -->
+        <line x1="506" y1="44" x2="558" y2="44" stroke="#f2a93b" stroke-width="1.8" marker-end="url(#arr-dll)"/>
+        <line x1="562" y1="64" x2="510" y2="64" stroke="#92a878" stroke-width="1.8" marker-end="url(#arr-dll-dim)"/>
+
+        <!-- Node 3 -->
+        <rect x="564" y="28" width="166" height="52" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="614" y1="28" x2="614" y2="80" stroke="rgba(243,234,217,0.16)" stroke-width="1.5"/>
+        <line x1="680" y1="28" x2="680" y2="80" stroke="rgba(243,234,217,0.16)" stroke-width="1.5"/>
+        <text x="589" y="58" fill="#92a878" font-family="JetBrains Mono" font-size="11" text-anchor="middle">prev</text>
+        <text x="647" y="60" fill="#f5ecdc" font-family="JetBrains Mono" font-size="16" text-anchor="middle" font-weight="700">30</text>
+        <text x="705" y="58" fill="#f7c877" font-family="JetBrains Mono" font-size="11" text-anchor="middle">next</text>
+        <text x="647" y="16" fill="#d9722e" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">↓ tail</text>
+
+        <!-- None right -->
+        <line x1="730" y1="54" x2="778" y2="54" stroke="#f2a93b" stroke-width="1.8" marker-end="url(#arr-dll)"/>
+        <rect x="784" y="38" width="60" height="32" rx="6" fill="transparent" stroke="rgba(243,234,217,0.2)" stroke-dasharray="4 4"/>
+        <text x="814" y="58" fill="#7d6f5b" font-family="JetBrains Mono" font-size="12" text-anchor="middle">None</text>
+        <text x="423" y="108" fill="#7d6f5b" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Оба направления за O(1): можно двигаться вперёд и назад, а также отцеплять узел по ссылке</text>
+      </svg>
+    </div>
+    <div class="grid grid-4" style="margin-top:2.6vh;">
+      <div class="card"><h3>Виды</h3><p>Односвязный, двусвязный, кольцевой (последний ссылается на первый), с фиктивными узлами-стражами.</p></div>
+      <div class="card"><h3>Зачем нужен</h3><p>Когда нужно ходить в обе стороны и удалять узел, имея ссылку прямо на него, без поиска предыдущего.</p></div>
+      <div class="card"><h3>Где используется</h3><p>deque в Python, LRU-кэш, история браузера «вперёд/назад», плейлисты, буферы редакторов.</p></div>
+      <div class="card"><h3>Цена</h3><p>Больше памяти на узел и больше ссылок, которые надо аккуратно обновлять при каждой операции.</p></div>
+    </div>
+    <table class="cmp">
+      <tr><th>Операция</th><th>Массив</th><th>Односвязный</th><th>Двусвязный</th></tr>
+      <tr><td>доступ по индексу</td><td class="ok">O(1)</td><td class="no">O(n)</td><td class="no">O(n)</td></tr>
+      <tr><td>вставка в начало</td><td class="no">O(n)</td><td class="ok">O(1)</td><td class="ok">O(1)</td></tr>
+      <tr><td>вставка в конец</td><td class="ok">O(1) аморт.</td><td class="no">O(n) без tail</td><td class="ok">O(1)</td></tr>
+      <tr><td>удаление известного узла</td><td class="no">O(n)</td><td class="no">O(n)</td><td class="ok">O(1)</td></tr>
+    </table>
+  </div>
+  <div class="folio"><span class="num">14</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 15 Двусвязный: реализация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Двусвязный список: код</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">doubly_linked.py</div>
+        <pre class="code sm" data-lang="py">class DNode:
+    __slots__ = ("value", "prev", "next")
+
+    def __init__(self, value):
+        self.value = value
+        self.prev = None
+        self.next = None
+
+
+class DoublyLinkedList:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+        self._size = 0
+
+    def push_back(self, value):          # O(1)
+        node = DNode(value)
+        if self.tail is None:
+            self.head = self.tail = node
+        else:
+            node.prev = self.tail
+            self.tail.next = node
+            self.tail = node
+        self._size += 1
+        return node</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">doubly_linked.py (продолжение)</div>
+        <pre class="code sm" data-lang="py">    def push_front(self, value):         # O(1)
+        node = DNode(value)
+        if self.head is None:
+            self.head = self.tail = node
+        else:
+            node.next = self.head
+            self.head.prev = node
+            self.head = node
+        self._size += 1
+        return node
+
+    def unlink(self, node):              # O(1)
+        if node.prev:
+            node.prev.next = node.next
+        else:
+            self.head = node.next
+
+        if node.next:
+            node.next.prev = node.prev
+        else:
+            self.tail = node.prev
+
+        node.prev = node.next = None
+        self._size -= 1
+        return node.value</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Ключевая идея</span><b>unlink</b> работает за O(1), потому что узел уже знает своих соседей. Именно на этом построен LRU-кэш: словарь даёт ссылку на узел за O(1), а список переставляет его в начало тоже за O(1).</div>
+  </div>
+  <div class="folio"><span class="num">15</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 16 SECTION стек и очередь -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 04</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Стек и очередь</h2>
+    <ul class="topics">
+      <li>LIFO и FIFO</li>
+      <li>Реализации</li>
+      <li>Виды очередей</li>
+      <li>Классические задачи</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">16</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 17 Стек -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Стек: последним пришёл — первым ушёл</h2>
+      <p class="lede">Стек (LIFO) — структура с доступом только к одному концу. Как стопка тарелок: кладём сверху, берём тоже сверху. Середина недоступна принципиально — это не ограничение реализации, а суть контракта.</p>
+    </div>
+    <div class="row">
+      <div class="col" style="flex:0.78;">
+        <div class="diagram" style="height:100%; padding:14px;">
+          <svg viewBox="0 0 240 270" style="max-height:265px;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-stk-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#92a878"/>
+              </marker>
+              <marker id="arr-stk-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d9722e"/>
+              </marker>
+            </defs>
+            <!-- Push & Pop arrows -->
+            <path d="M 55 18 Q 55 55 88 64" fill="none" stroke="#92a878" stroke-width="2" marker-end="url(#arr-stk-in)"/>
+            <text x="20" y="20" fill="#92a878" font-family="JetBrains Mono" font-size="11.5" font-weight="600">push(40)</text>
+            <path d="M 152 64 Q 185 55 185 18" fill="none" stroke="#d9722e" stroke-width="2" marker-end="url(#arr-stk-out)"/>
+            <text x="164" y="20" fill="#d9722e" font-family="JetBrains Mono" font-size="11.5" font-weight="600">pop()</text>
+
+            <!-- Stack U-container -->
+            <path d="M 58 70 L 58 242 L 182 242 L 182 70" fill="none" stroke="rgba(243,234,217,0.28)" stroke-width="2" stroke-linecap="round"/>
+
+            <!-- Items -->
+            <rect x="68" y="80" width="104" height="36" rx="6" fill="#24190f" stroke="#f2a93b" stroke-width="1.8"/>
+            <text x="120" y="103" fill="#f7c877" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">30</text>
+            <text x="192" y="102" fill="#f2a93b" font-family="JetBrains Mono" font-size="11" font-weight="600">← top</text>
+
+            <rect x="68" y="122" width="104" height="36" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.22)" stroke-width="1.4"/>
+            <text x="120" y="145" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle">20</text>
+
+            <rect x="68" y="164" width="104" height="36" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.22)" stroke-width="1.4"/>
+            <text x="120" y="187" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle">10</text>
+
+            <rect x="68" y="206" width="104" height="28" rx="5" fill="#1b140d" stroke="rgba(243,234,217,0.12)" stroke-width="1"/>
+            <text x="120" y="224" fill="#7d6f5b" font-family="JetBrains Mono" font-size="11" text-anchor="middle">дно (bottom)</text>
+            <text x="120" y="262" fill="#b8a88d" font-family="JetBrains Mono" font-size="11" text-anchor="middle">LIFO: вход и выход сверху</text>
+          </svg>
+        </div>
+      </div>
+      <div class="col">
+        <table class="cmp" style="margin-top:0;">
+          <tr><th>Операция</th><th>Смысл</th><th>Сложность</th></tr>
+          <tr><td>push(x)</td><td>положить наверх</td><td class="ok">O(1)</td></tr>
+          <tr><td>pop()</td><td>снять верхний</td><td class="ok">O(1)</td></tr>
+          <tr><td>peek() / top()</td><td>посмотреть верхний</td><td class="ok">O(1)</td></tr>
+          <tr><td>is_empty()</td><td>проверка на пустоту</td><td class="ok">O(1)</td></tr>
+        </table>
+        <div class="callout"><span class="callout-label">Где используется</span>Стек вызовов функций (и <b>RecursionError</b> — это его переполнение), отмена действий Ctrl+Z, проверка парности скобок, вычисление выражений в обратной польской записи, обход графа в глубину, парсеры и интерпретаторы.</div>
+      </div>
+      <div class="col">
+        <div class="code-label">stack.py</div>
+        <pre class="code sm" data-lang="py">class Stack:
+    def __init__(self):
+        self._items = []
+
+    def push(self, item):
+        self._items.append(item)
+
+    def pop(self):
+        if not self._items:
+            raise IndexError("стек пуст")
+        return self._items.pop()
+
+    def peek(self):
+        if not self._items:
+            raise IndexError("стек пуст")
+        return self._items[-1]
+
+    def is_empty(self):
+        return len(self._items) == 0
+
+    def __len__(self):
+        return len(self._items)</pre>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">17</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 18 Стек: задача -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Стек в деле</div>
+      <h2 class="heading">Классическая задача: проверка скобок</h2>
+      <p class="lede">Строка вида <b style="color:var(--text)">{[()]}</b> корректна, а <b style="color:var(--text)">{[(])}</b> — нет. Задача решается стеком за один проход.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">brackets.py</div>
+        <pre class="code sm" data-lang="py">def is_balanced(s: str) -&gt; bool:
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+
+    for ch in s:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+
+    return not stack
+
+
+is_balanced("{[()]}")   # True
+is_balanced("{[(])}")   # False
+is_balanced("((")       # False</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">стек через связный список</div>
+        <pre class="code sm" data-lang="py">class LinkedStack:
+    def __init__(self):
+        self._head = None
+        self._size = 0
+
+    def push(self, item):           # O(1)
+        self._head = Node(item, self._head)
+        self._size += 1
+
+    def pop(self):                  # O(1)
+        if self._head is None:
+            raise IndexError("стек пуст")
+        node = self._head
+        self._head = node.next
+        self._size -= 1
+        return node.value</pre>
+        <div class="callout"><span class="callout-label">Сравнение реализаций</span>На списке — быстрее за счёт локальности памяти и проще. На связном списке — нет перевыделений памяти и стабильное время каждой операции без амортизации.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">18</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 19 Очередь -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Очередь: первым пришёл — первым ушёл</h2>
+      <p class="lede">Очередь (FIFO) — добавляем в один конец, забираем из другого. Обычная очередь в магазине: кто встал раньше, того и обслужат первым.</p>
+    </div>
+    <div class="diagram" style="margin-top:1vh; padding:8px 14px;">
+      <svg viewBox="0 0 820 88" style="max-height:84px;" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-q-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d9722e"/>
+          </marker>
+          <marker id="arr-q-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#92a878"/>
+          </marker>
+        </defs>
+        <!-- Dequeue left -->
+        <text x="58" y="24" fill="#d9722e" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">popleft()</text>
+        <line x1="120" y1="44" x2="26" y2="44" stroke="#d9722e" stroke-width="2" marker-end="url(#arr-q-out)"/>
+        <text x="72" y="66" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">выход (front)</text>
+
+        <!-- Queue channel -->
+        <line x1="138" y1="18" x2="672" y2="18" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+        <line x1="138" y1="70" x2="672" y2="70" stroke="rgba(243,234,217,0.25)" stroke-width="1.5"/>
+
+        <!-- Elements -->
+        <rect x="150" y="24" width="110" height="40" rx="6" fill="#24190f" stroke="#f2a93b" stroke-width="1.6"/>
+        <text x="205" y="49" fill="#f7c877" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">"a" (1-й)</text>
+
+        <rect x="276" y="24" width="110" height="40" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.22)" stroke-width="1.4"/>
+        <text x="331" y="49" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle">"b" (2-й)</text>
+
+        <rect x="402" y="24" width="110" height="40" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.22)" stroke-width="1.4"/>
+        <text x="457" y="49" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle">"c" (3-й)</text>
+
+        <rect x="528" y="24" width="128" height="40" rx="6" fill="transparent" stroke="rgba(243,234,217,0.18)" stroke-dasharray="4 4"/>
+        <text x="592" y="49" fill="#7d6f5b" font-family="JetBrains Mono" font-size="12" text-anchor="middle">новое место</text>
+
+        <!-- Enqueue right -->
+        <text x="748" y="24" fill="#92a878" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">append("d")</text>
+        <line x1="794" y1="44" x2="682" y2="44" stroke="#92a878" stroke-width="2" marker-end="url(#arr-q-in)"/>
+        <text x="748" y="66" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">вход (rear)</text>
+      </svg>
+    </div>
+    <div class="grid grid-4" style="margin-top:1.4vh;">
+      <div class="card"><h3>Простая очередь</h3><p>FIFO без приоритетов. <b>collections.deque</b> — вставка и удаление с обоих концов за O(1).</p></div>
+      <div class="card"><h3>Дек</h3><p>Double-ended queue: работает и как стек, и как очередь одновременно.</p></div>
+      <div class="card"><h3>Очередь с приоритетом</h3><p>Первым выходит не самый ранний, а самый приоритетный. Реализуется кучей: <b>heapq</b>, O(log n).</p></div>
+      <div class="card"><h3>Кольцевая очередь</h3><p>Массив фиксированного размера с индексами по модулю. Буферы потокового аудио и видео.</p></div>
+    </div>
+    <div class="row" style="margin-top:2.4vh;">
+      <div class="col">
+        <div class="code-label">queue_ops.py</div>
+        <pre class="code sm" data-lang="py">from collections import deque
+
+q = deque()
+q.append("a")        # в конец, O(1)
+q.append("b")
+q.popleft()          # "a" — из начала, O(1)
+
+# дек умеет в обе стороны
+q.appendleft("z")
+q.pop()
+
+# очередь с приоритетом
+import heapq
+h = []
+heapq.heappush(h, (2, "обычная"))
+heapq.heappush(h, (1, "срочная"))
+heapq.heappop(h)     # (1, "срочная")</pre>
+      </div>
+      <div class="col">
+        <div class="callout" style="margin-top:0;"><span class="callout-label">Почему не list</span><b>list.pop(0)</b> сдвигает весь массив — O(n). На очереди из 100 000 элементов это превращает линейный алгоритм в квадратичный. <b>deque</b> внутри — двусвязный список блоков, оба конца за O(1).</div>
+        <div class="callout"><span class="callout-label">Где используется</span>Очереди задач и брокеры сообщений (Kafka, RabbitMQ), планировщики процессов ОС, буферизация запросов, обход графа в ширину, пул соединений, обработка событий в асинхронном коде.</div>
+        <div class="callout"><span class="callout-label">Потокобезопасность</span>Для обмена данными между потоками берут <b>queue.Queue</b> — она с блокировками. <b>deque</b> быстрее, но её атомарность гарантирована не для всех операций.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">19</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 20 Очередь: реализация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Очередь своими руками</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">на связном списке</div>
+        <pre class="code sm" data-lang="py">class Queue:
+    def __init__(self):
+        self._head = None    # откуда забираем
+        self._tail = None    # куда кладём
+        self._size = 0
+
+    def enqueue(self, item):          # O(1)
+        node = Node(item)
+        if self._tail is None:
+            self._head = self._tail = node
+        else:
+            self._tail.next = node
+            self._tail = node
+        self._size += 1
+
+    def dequeue(self):                # O(1)
+        if self._head is None:
+            raise IndexError("очередь пуста")
+        node = self._head
+        self._head = node.next
+        if self._head is None:
+            self._tail = None
+        self._size -= 1
+        return node.value</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">кольцевой буфер на массиве</div>
+        <pre class="code sm" data-lang="py">class RingBuffer:
+    def __init__(self, capacity):
+        self._data = [None] * capacity
+        self._cap = capacity
+        self._head = 0
+        self._size = 0
+
+    def enqueue(self, item):
+        if self._size == self._cap:
+            raise OverflowError("буфер полон")
+        tail = (self._head + self._size) % self._cap
+        self._data[tail] = item
+        self._size += 1
+
+    def dequeue(self):
+        if self._size == 0:
+            raise IndexError("буфер пуст")
+        item = self._data[self._head]
+        self._data[self._head] = None
+        self._head = (self._head + 1) % self._cap
+        self._size -= 1
+        return item</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Идея кольца</span>Вместо сдвига элементов двигаются <b>индексы</b> по модулю длины. Память переиспользуется по кругу, все операции строго O(1), объём заранее ограничен — это важно для встроенных систем и потоковой обработки.</div>
+  </div>
+  <div class="folio"><span class="num">20</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 21 SECTION хеш-таблицы -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 05</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Хеш-таблицы</h2>
+    <ul class="topics">
+      <li>Хеш-функция и рост таблицы</li>
+      <li>Методы разрешения коллизий</li>
+      <li>dict и set в Python изнутри</li>
+      <li>Порядок элементов и реализация</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">21</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 22 Хеш-таблица: суть и иллюстрация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Хеш-таблица: поиск за O(1) и рост</h2>
+      <p class="lede">Идея: превратить ключ в число через <b style="color:var(--text)">hash(key) % capacity</b> и использовать его как индекс массива. Таблица стартует с небольшого начального размера (например, 8 ячеек) и <b style="color:var(--text)">увеличивается при заполнении</b>.</p>
+    </div>
+    <div class="diagram" style="margin-top:1vh; padding:10px 14px;">
+      <svg viewBox="0 0 840 164" style="max-height:158px;" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-ht" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f2a93b"/>
+          </marker>
+          <marker id="arr-ht-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#c9603f"/>
+          </marker>
+        </defs>
+        <!-- Keys -->
+        <rect x="14" y="14" width="96" height="32" rx="6" fill="#24190f" stroke="#92a878" stroke-width="1.5"/>
+        <text x="62" y="34" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">"alice"</text>
+
+        <rect x="14" y="64" width="96" height="32" rx="6" fill="#24190f" stroke="#f2a93b" stroke-width="1.5"/>
+        <text x="62" y="84" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">"bob"</text>
+
+        <rect x="14" y="114" width="96" height="32" rx="6" fill="#24190f" stroke="#c9603f" stroke-width="1.5"/>
+        <text x="62" y="134" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">"eva"</text>
+
+        <!-- Hash function box -->
+        <rect x="168" y="32" width="160" height="96" rx="10" fill="#1b140d" stroke="rgba(243,234,217,0.22)" stroke-width="1.5"/>
+        <text x="248" y="66" fill="#f7c877" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">hash(key) % 8</text>
+        <text x="248" y="88" fill="#b8a88d" font-family="JetBrains Mono" font-size="11" text-anchor="middle">"alice" → idx 2</text>
+        <text x="248" y="104" fill="#b8a88d" font-family="JetBrains Mono" font-size="11" text-anchor="middle">"bob"   → idx 5</text>
+        <text x="248" y="120" fill="#c9603f" font-family="JetBrains Mono" font-size="11" text-anchor="middle">"eva"   → idx 2!</text>
+
+        <!-- Arrows Keys -> Hash -->
+        <line x1="110" y1="30" x2="164" y2="56" stroke="#92a878" stroke-width="1.6" marker-end="url(#arr-ht)"/>
+        <line x1="110" y1="80" x2="164" y2="80" stroke="#f2a93b" stroke-width="1.6" marker-end="url(#arr-ht)"/>
+        <line x1="110" y1="130" x2="164" y2="104" stroke="#c9603f" stroke-width="1.6" marker-end="url(#arr-ht-red)"/>
+
+        <!-- Buckets Array -->
+        <text x="415" y="16" fill="#7d6f5b" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Корзины (capacity = 8)</text>
+        <!-- idx 0..7 -->
+        <rect x="385" y="24" width="60" height="17" rx="3" fill="#1b140d" stroke="rgba(243,234,217,0.12)"/><text x="372" y="36" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">0</text>
+        <rect x="385" y="42" width="60" height="17" rx="3" fill="#1b140d" stroke="rgba(243,234,217,0.12)"/><text x="372" y="54" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">1</text>
+        <rect x="385" y="60" width="60" height="19" rx="3" fill="#24190f" stroke="#c9603f" stroke-width="1.5"/><text x="372" y="73" fill="#c9603f" font-family="JetBrains Mono" font-size="10" font-weight="700">2</text><text x="415" y="73" fill="#f7c877" font-family="JetBrains Mono" font-size="10" text-anchor="middle">ptr</text>
+        <rect x="385" y="80" width="60" height="17" rx="3" fill="#1b140d" stroke="rgba(243,234,217,0.12)"/><text x="372" y="92" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">3</text>
+        <rect x="385" y="98" width="60" height="17" rx="3" fill="#1b140d" stroke="rgba(243,234,217,0.12)"/><text x="372" y="110" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">4</text>
+        <rect x="385" y="116" width="60" height="19" rx="3" fill="#24190f" stroke="#f2a93b" stroke-width="1.5"/><text x="372" y="129" fill="#f2a93b" font-family="JetBrains Mono" font-size="10" font-weight="700">5</text><text x="415" y="129" fill="#f7c877" font-family="JetBrains Mono" font-size="10" text-anchor="middle">ptr</text>
+        <rect x="385" y="136" width="60" height="17" rx="3" fill="#1b140d" stroke="rgba(243,234,217,0.12)"/><text x="372" y="148" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">6..7</text>
+
+        <!-- Arrows Hash -> Buckets -->
+        <line x1="328" y1="68" x2="380" y2="68" stroke="#c9603f" stroke-width="1.6" marker-end="url(#arr-ht-red)"/>
+        <line x1="328" y1="108" x2="380" y2="124" stroke="#f2a93b" stroke-width="1.6" marker-end="url(#arr-ht)"/>
+
+        <!-- Collision chain at idx 2 -->
+        <line x1="445" y1="69" x2="482" y2="69" stroke="#f2a93b" stroke-width="1.6" marker-end="url(#arr-ht)"/>
+        <rect x="488" y="54" width="112" height="30" rx="6" fill="#24190f" stroke="#92a878" stroke-width="1.4"/>
+        <text x="544" y="73" fill="#f5ecdc" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">"alice": 42</text>
+        <line x1="600" y1="69" x2="628" y2="69" stroke="#c9603f" stroke-width="1.6" marker-end="url(#arr-ht-red)"/>
+        <rect x="634" y="54" width="106" height="30" rx="6" fill="#24190f" stroke="#c9603f" stroke-width="1.4"/>
+        <text x="687" y="73" fill="#f5ecdc" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">"eva": 99</text>
+        <text x="615" y="44" fill="#c9603f" font-family="JetBrains Mono" font-size="11" text-anchor="middle" font-weight="600">Коллизия в корзине 2!</text>
+
+        <!-- Entry at idx 5 -->
+        <line x1="445" y1="125" x2="482" y2="125" stroke="#f2a93b" stroke-width="1.6" marker-end="url(#arr-ht)"/>
+        <rect x="488" y="110" width="112" height="30" rx="6" fill="#24190f" stroke="#f2a93b" stroke-width="1.4"/>
+        <text x="544" y="129" fill="#f5ecdc" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">"bob": 17</text>
+
+        <!-- Resize note -->
+        <rect x="634" y="106" width="192" height="44" rx="8" fill="#24190f" stroke="rgba(243,234,217,0.18)" stroke-dasharray="3 3"/>
+        <text x="730" y="124" fill="#f7c877" font-family="JetBrains Mono" font-size="11" text-anchor="middle" font-weight="600">size / capacity &gt; 0.7</text>
+        <text x="730" y="140" fill="#b8a88d" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">→ рехеширование (×2)</text>
+      </svg>
+    </div>
+    <div class="row" style="margin-top:1.6vh;">
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Начальный размер и рост:</b> таблица создаётся с фиксированным capacity (напр. 8). Когда <b>load factor</b> (size / capacity) превышает порог (~0.66–0.75), выделяется новый массив (обычно ×2), и все ключи перераспределяются заново</span></li>
+          <li><span class="mk"></span><span><b>Коллизия</b> — два разных ключа дали один индекс. Это неизбежно: возможных ключей больше, чем ячеек</span></li>
+          <li><span class="mk"></span><span>Ключ обязан быть <b>hashable</b>: неизменяемым, с устойчивым hash (tuple — да, list — нет)</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <table class="cmp" style="margin-top:0;">
+          <tr><th>Операция</th><th>Средний случай</th><th>Худший случай</th></tr>
+          <tr><td>вставка</td><td class="ok">O(1) аморт.*</td><td class="no">O(n) — все ключи в 1 корзину</td></tr>
+          <tr><td>поиск</td><td class="ok">O(1)</td><td class="no">O(n)</td></tr>
+          <tr><td>удаление</td><td class="ok">O(1)</td><td class="no">O(n)</td></tr>
+        </table>
+        <div class="callout" style="margin-top:1.4vh;"><span class="callout-label">*Почему амортизированная</span>Рехеширование при росте стоит O(n), но случается всё реже с увеличением размера, поэтому средняя стоимость вставки остаётся O(1).</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">22</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 23 Методы разрешения коллизий -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Хеш-таблицы</div>
+      <h2 class="heading">Методы разрешения коллизий</h2>
+      <p class="lede">Когда два ключа претендуют на одну ячейку, есть два принципиально разных подхода: складывать в список в той же корзине или искать другое свободное место в массиве.</p>
+    </div>
+    <div class="row" style="margin-top:1.4vh;">
+      <div class="col">
+        <div class="card" style="height:100%;">
+          <h3>1. Метод цепочек (Separate Chaining)</h3>
+          <p style="margin-bottom:10px;">Каждая ячейка массива хранит указатель на связный список (или динамический массив) всех пар, попавших в этот индекс.</p>
+          <ul class="plain" style="margin-top:0;">
+            <li><span class="mk"></span><span><b>Плюсы:</b> простое удаление, работает даже при load factor &gt; 1, не боится кластеризации</span></li>
+            <li><span class="mk"></span><span><b>Минусы:</b> доп. память на указатели, плохая локальность кэша (узлы разбросаны)</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" style="height:100%;">
+          <h3>2. Открытая адресация (Open Addressing)</h3>
+          <p style="margin-bottom:10px;">Все пары лежат прямо в основном массиве. При коллизии ищем следующую свободную ячейку по правилу <b style="color:var(--text)">пробирования</b>:</p>
+          <ul class="plain" style="margin-top:0;">
+            <li><span class="mk"></span><span><b>Линейное:</b> <code style="font-family:var(--mono); color:var(--amber-soft);">h + 1, +2, +3…</code> — лучший кэш, но образует «пробки» (первичная кластеризация)</span></li>
+            <li><span class="mk"></span><span><b>Квадратичное:</b> <code style="font-family:var(--mono); color:var(--amber-soft);">h + 1², +2², +3²…</code> — разбивает пробки, но при равном начале путь проб совпадает</span></li>
+            <li><span class="mk"></span><span><b>Двойное хеширование:</b> шаг = <code style="font-family:var(--mono); color:var(--amber-soft);">hash2(key)</code> — нет кластеризации, но два вычисления хеша</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <table class="cmp" style="margin-top:1.8vh;">
+      <tr><th>Критерий</th><th>Метод цепочек</th><th>Открытая адресация</th></tr>
+      <tr><td>память</td><td class="mid">доп. память на узлы/ссылки</td><td class="ok">всё в одном массиве (компактно)</td></tr>
+      <tr><td>кэш процессора</td><td class="no">хуже (переходы по указателям)</td><td class="ok">отличный (соседние ячейки)</td></tr>
+      <tr><td>удаление</td><td class="ok">простое удаление узла</td><td class="mid">нужен маркер-заглушка (tombstone / dummy)</td></tr>
+      <tr><td>чувствительность к заполнению</td><td class="ok">работает и при &gt; 1.0</td><td class="no">резко замедляется при &gt; 0.7–0.8</td></tr>
+    </table>
+  </div>
+  <div class="folio"><span class="num">23</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 24 dict и set в Python -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Внутри CPython</div>
+      <h2 class="heading">dict и set — это хеш-таблицы в Python</h2>
+      <p class="lede">Встроенные <b style="color:var(--text)">dict</b> и <b style="color:var(--text)">set</b> (и frozenset) построены на хеш-таблицах. Обе структуры стартуют с размера <b style="color:var(--text)">8 ячеек</b> и автоматически расширяются при заполнении ~2/3 (load factor &gt; 0.66).</p>
+    </div>
+    <div class="row" style="margin-top:1.2vh;">
+      <div class="col">
+        <div class="card">
+          <h3>Порядок элементов: dict vs set</h3>
+          <ul class="plain" style="margin-top:6px;">
+            <li><span class="mk"></span><span><b>dict сохраняет порядок вставки</b> (с Python 3.7+ гарантировано стандартом). Внутри 2 массива: разреженный <code style="font-family:var(--mono); color:var(--amber-soft);">dk_indices</code> (хеш → номер записи) и плотный <code style="font-family:var(--mono); color:var(--amber-soft);">dk_entries</code> в порядке добавления.</span></li>
+            <li><span class="mk"></span><span><b>set НЕ сохраняет порядок!</b> Это классическая разреженная хеш-таблица без плотного массива: порядок перебора зависит от хешей, истории удалений и рехеширования (а для строк меняется при каждом запуске из-за <code style="font-family:var(--mono); color:var(--amber-soft);">PYTHONHASHSEED</code>).</span></li>
+          </ul>
+        </div>
+        <div class="code-label" style="margin-top:1.4vh;">order_demo.py</div>
+        <pre class="code sm" data-lang="py">d = {"b": 1, "a": 2, "c": 3}
+list(d)        # ['b', 'a', 'c'] — порядок вставки сохранён
+
+s = {"b", "a", "c"}
+list(s)        # ['a', 'c', 'b'] — порядок не гарантирован!</pre>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3>Как Python решает коллизии</h3>
+          <p style="margin-bottom:8px;">CPython использует <b style="color:var(--text)">открытую адресацию</b> с <b style="color:var(--text)">псевдослучайным пробированием (perturbation)</b>, а не линейное пробирование:</p>
+          <pre class="code sm" data-lang="py"># Упрощённая формула шага пробирования в CPython:
+j = hash_val &amp; mask
+perturb = hash_val        # полный 64-битный хеш
+while slot_busy(j):
+    j = ((5 * j) + 1 + perturb) &amp; mask
+    perturb &gt;&gt;= 5         # подмешиваем старшие биты</pre>
+          <p style="margin-top:8px;">Старшие биты хеша через <code style="font-family:var(--mono); color:var(--amber-soft);">perturb</code> делают последовательности проб разными даже при совпадении младших битов — это избавляет от кластеров. Удалённые слоты помечаются как <code style="font-family:var(--mono); color:var(--amber-soft);">dummy</code> (tombstone).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">24</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 23 Хеш-таблица: реализация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Хеш-таблица методом цепочек</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">hash_table.py</div>
+        <pre class="code sm" data-lang="py">class HashTable:
+    def __init__(self, capacity=8):
+        self._capacity = capacity
+        self._size = 0
+        self._buckets = [[] for _ in range(capacity)]
+
+    def _index(self, key):
+        return hash(key) % self._capacity
+
+    def put(self, key, value):
+        i = self._index(key)
+        bucket = self._buckets[i]
+
+        for idx, (k, _) in enumerate(bucket):
+            if k == key:                 # ключ уже есть
+                bucket[idx] = (key, value)
+                return
+
+        bucket.append((key, value))
+        self._size += 1
+
+        if self._size / self._capacity &gt; 0.7:
+            self._rehash()</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">hash_table.py (продолжение)</div>
+        <pre class="code sm" data-lang="py">    def get(self, key, default=None):
+        for k, v in self._buckets[self._index(key)]:
+            if k == key:
+                return v
+        return default
+
+    def delete(self, key):
+        bucket = self._buckets[self._index(key)]
+        for idx, (k, _) in enumerate(bucket):
+            if k == key:
+                bucket.pop(idx)
+                self._size -= 1
+                return True
+        return False
+
+    def _rehash(self):
+        old = self._buckets
+        self._capacity *= 2
+        self._buckets = [[] for _ in range(self._capacity)]
+        self._size = 0
+        for bucket in old:               # все ключи заново
+            for k, v in bucket:
+                self.put(k, v)
+
+    def __contains__(self, key):
+        return self.get(key, _MISSING) is not _MISSING</pre>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Где используется</span>Словари и множества языка, кэши и индексы в базах данных, дедупликация, подсчёт частот (<b>Counter</b>), таблицы маршрутизации, проверка членства за константу — вместо <b>in list</b> берите <b>in set</b>.</div>
+  </div>
+  <div class="folio"><span class="num">25</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 24 SECTION графы -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 06</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Графы</h2>
+    <ul class="topics">
+      <li>Определение и терминология</li>
+      <li>Виды графов</li>
+      <li>Матрица и список смежности</li>
+      <li>Реализация</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">26</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 25 Графы: определение -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Граф: вершины и связи между ними</h2>
+      <p class="lede">Граф G = (V, E) — набор вершин V и рёбер E, соединяющих пары вершин. Это самая общая структура: почти любые связанные данные описываются графом. Дерево и связный список — частные случаи графа.</p>
+    </div>
+    <div class="grid grid-4" style="margin-top:1.4vh;">
+      <div class="card"><h3>Ориентированный</h3><p>Рёбра имеют направление: A &#8594; B не значит B &#8594; A. Подписки, ссылки, зависимости.</p></div>
+      <div class="card"><h3>Неориентированный</h3><p>Связь взаимна: дружба в соцсети, дороги с двусторонним движением.</p></div>
+      <div class="card"><h3>Взвешенный</h3><p>У ребра есть вес: расстояние, стоимость, время. Основа маршрутизации.</p></div>
+      <div class="card"><h3>Ациклический</h3><p>Нет циклов. DAG — зависимости задач, пайплайны, граф вычислений в PyTorch.</p></div>
+    </div>
+    <div class="row" style="margin-top:2vh; align-items:stretch;">
+      <div class="col" style="flex:0.95;">
+        <div class="diagram" style="height:100%; padding:10px;">
+          <svg viewBox="0 0 300 220" style="max-height:215px;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-gr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f2a93b"/>
+              </marker>
+            </defs>
+            <!-- Edges -->
+            <line x1="60" y1="54" x2="150" y2="36" stroke="rgba(243,234,217,0.3)" stroke-width="2"/>
+            <line x1="60" y1="54" x2="72" y2="158" stroke="rgba(243,234,217,0.3)" stroke-width="2"/>
+            <line x1="150" y1="36" x2="236" y2="86" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-gr)"/>
+            <line x1="150" y1="36" x2="154" y2="132" stroke="rgba(243,234,217,0.3)" stroke-width="2"/>
+            <line x1="72" y1="158" x2="154" y2="132" stroke="rgba(243,234,217,0.3)" stroke-width="2"/>
+            <line x1="154" y1="132" x2="236" y2="86" stroke="rgba(243,234,217,0.3)" stroke-width="2"/>
+            <line x1="154" y1="132" x2="228" y2="178" stroke="#92a878" stroke-width="2"/>
+
+            <!-- Edge weights -->
+            <text x="102" y="37" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5">4</text>
+            <text x="53" y="110" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5">2</text>
+            <text x="198" y="52" fill="#f7c877" font-family="JetBrains Mono" font-size="10.5">5</text>
+            <text x="160" y="88" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5">3</text>
+            <text x="198" y="150" fill="#92a878" font-family="JetBrains Mono" font-size="10.5">7</text>
+
+            <!-- Vertices -->
+            <circle cx="60" cy="54" r="20" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+            <text x="60" y="59" fill="#f7c877" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">A</text>
+
+            <circle cx="150" cy="36" r="20" fill="#24190f" stroke="rgba(243,234,217,0.35)" stroke-width="1.8"/>
+            <text x="150" y="41" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">B</text>
+
+            <circle cx="250" cy="92" r="20" fill="#24190f" stroke="rgba(243,234,217,0.35)" stroke-width="1.8"/>
+            <text x="250" y="97" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">C</text>
+
+            <circle cx="72" cy="158" r="20" fill="#24190f" stroke="rgba(243,234,217,0.35)" stroke-width="1.8"/>
+            <text x="72" y="163" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">D</text>
+
+            <circle cx="154" cy="132" r="20" fill="#24190f" stroke="#92a878" stroke-width="2"/>
+            <text x="154" y="137" fill="#92a878" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">E</text>
+
+            <circle cx="236" cy="182" r="20" fill="#24190f" stroke="rgba(243,234,217,0.35)" stroke-width="1.8"/>
+            <text x="236" y="187" fill="#f5ecdc" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">F</text>
+
+            <text x="150" y="212" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">Вершины V={A..F}, рёбра E и веса</text>
+          </svg>
+        </div>
+      </div>
+      <div class="col">
+        <h3 style="font-family:var(--display); font-size:15px; color:var(--amber-soft); margin-bottom:8px;">Терминология</h3>
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Вершина</b> (vertex, node) — объект</span></li>
+          <li><span class="mk"></span><span><b>Ребро</b> (edge) — связь между двумя вершинами</span></li>
+          <li><span class="mk"></span><span><b>Степень</b> — количество рёбер у вершины</span></li>
+          <li><span class="mk"></span><span><b>Путь</b> — последовательность вершин, соединённых рёбрами</span></li>
+          <li><span class="mk"></span><span><b>Цикл</b> — путь, который возвращается в исходную вершину</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3 style="font-family:var(--display); font-size:15px; color:var(--amber-soft); margin-bottom:8px;">Где используется</h3>
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span>Соцсети: люди и связи, рекомендации друзей</span></li>
+          <li><span class="mk"></span><span>Карты и навигация: перекрёстки и дороги, кратчайший путь</span></li>
+          <li><span class="mk"></span><span>Зависимости пакетов, сборка проекта, планировщики задач</span></li>
+          <li><span class="mk"></span><span>Антифрод: цепочки транзакций и связей</span></li>
+          <li><span class="mk"></span><span>Графы знаний и рекомендации</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">27</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 26 Графы: представления -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Два способа хранить граф</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">список смежности — основной способ</div>
+        <pre class="code sm" data-lang="py">from collections import defaultdict
+
+class Graph:
+    def __init__(self, directed=False):
+        self.adj = defaultdict(list)
+        self.directed = directed
+
+    def add_edge(self, u, v):
+        self.adj[u].append(v)
+        if not self.directed:
+            self.adj[v].append(u)
+
+    def neighbors(self, u):
+        return self.adj[u]
+
+g = Graph()
+g.add_edge("A", "B")
+g.add_edge("A", "C")
+g.add_edge("B", "D")
+g.adj                # {'A': ['B','C'], 'B': ['A','D'], ...}</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">матрица смежности</div>
+        <pre class="code sm" data-lang="py">n = 4
+matrix = [[0] * n for _ in range(n)]
+
+def add_edge(u, v, w=1):
+    matrix[u][v] = w
+    matrix[v][u] = w      # для неориентированного
+
+add_edge(0, 1)
+add_edge(0, 2)
+# проверка ребра — O(1)
+matrix[0][1]              # 1</pre>
+        <table class="cmp" style="margin-top:1.8vh;">
+          <tr><th>Критерий</th><th>Список</th><th>Матрица</th></tr>
+          <tr><td>память</td><td class="ok">O(V + E)</td><td class="no">O(V&#178;)</td></tr>
+          <tr><td>есть ребро?</td><td class="mid">O(степень)</td><td class="ok">O(1)</td></tr>
+          <tr><td>перебор соседей</td><td class="ok">O(степень)</td><td class="no">O(V)</td></tr>
+          <tr><td>когда брать</td><td>разреженный граф</td><td>плотный граф</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">На практике</span>Реальные графы почти всегда <b>разреженные</b>: у пользователя соцсети сотни друзей, а не миллионы. Поэтому список смежности — выбор по умолчанию.</div>
+  </div>
+  <div class="folio"><span class="num">28</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 27 SECTION деревья -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 07</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Деревья<br>и обходы</h2>
+    <ul class="topics">
+      <li>Терминология и виды</li>
+      <li>Бинарное дерево поиска</li>
+      <li>Обход в глубину (DFS)</li>
+      <li>Обход в ширину (BFS)</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">29</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 28 Деревья: определение -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Дерево: иерархия без циклов</h2>
+      <p class="lede">Дерево — связный граф без циклов, где у каждого узла ровно один родитель, кроме корня. Структура отражает иерархию: от общего к частному.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="diagram" style="padding:10px;">
+          <svg viewBox="0 0 380 186" style="max-height:180px;" xmlns="http://www.w3.org/2000/svg">
+            <!-- Edges -->
+            <line x1="190" y1="30" x2="80" y2="86" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+            <line x1="190" y1="30" x2="190" y2="86" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+            <line x1="190" y1="30" x2="300" y2="86" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+
+            <line x1="80" y1="86" x2="40" y2="148" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+            <line x1="80" y1="86" x2="115" y2="148" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+            <line x1="300" y1="86" x2="265" y2="148" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+            <line x1="300" y1="86" x2="335" y2="148" stroke="rgba(243,234,217,0.28)" stroke-width="1.8"/>
+
+            <!-- Nodes -->
+            <circle cx="190" cy="30" r="18" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+            <text x="190" y="35" fill="#f7c877" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">A</text>
+            <text x="218" y="34" fill="#f7c877" font-family="JetBrains Mono" font-size="11">← корень</text>
+
+            <circle cx="80" cy="86" r="17" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+            <text x="80" y="91" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">B</text>
+
+            <circle cx="190" cy="86" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.6"/>
+            <text x="190" y="91" fill="#92a878" font-family="JetBrains Mono" font-size="13" text-anchor="middle">C</text>
+
+            <circle cx="300" cy="86" r="17" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+            <text x="300" y="91" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">D</text>
+
+            <circle cx="40" cy="148" r="16" fill="#24190f" stroke="#92a878" stroke-width="1.6"/>
+            <text x="40" y="153" fill="#92a878" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">E</text>
+
+            <circle cx="115" cy="148" r="16" fill="#24190f" stroke="#92a878" stroke-width="1.6"/>
+            <text x="115" y="153" fill="#92a878" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">F</text>
+
+            <circle cx="265" cy="148" r="16" fill="#24190f" stroke="#92a878" stroke-width="1.6"/>
+            <text x="265" y="153" fill="#92a878" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">G</text>
+
+            <circle cx="335" cy="148" r="16" fill="#24190f" stroke="#92a878" stroke-width="1.6"/>
+            <text x="335" y="153" fill="#92a878" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">H</text>
+
+            <text x="190" y="178" fill="#92a878" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">Зелёные узлы (C, E, F, G, H) — листья</text>
+          </svg>
+        </div>
+        <ul class="plain" style="margin-top:1.2vh;">
+          <li><span class="mk"></span><span><b>Корень</b> — узел без родителя, точка входа</span></li>
+          <li><span class="mk"></span><span><b>Лист</b> — узел без потомков</span></li>
+          <li><span class="mk"></span><span><b>Высота</b> — длина самого длинного пути от корня до листа</span></li>
+          <li><span class="mk"></span><span><b>Поддерево</b> — любой узел вместе со всеми потомками</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="grid grid-2" style="margin-top:0;">
+          <div class="card"><h3>Бинарное дерево</h3><p>У узла не больше двух потомков — левый и правый.</p></div>
+          <div class="card"><h3>Дерево поиска (BST)</h3><p>Слева меньше узла, справа больше. Поиск за O(log n) на сбалансированном дереве.</p></div>
+          <div class="card"><h3>Сбалансированные</h3><p>AVL, красно-чёрное. Держат высоту около log n при любых вставках.</p></div>
+          <div class="card"><h3>Куча (heap)</h3><p>Родитель всегда не больше (или не меньше) потомков. Основа heapq.</p></div>
+          <div class="card"><h3>Trie</h3><p>Префиксное дерево строк. Автодополнение и поиск по префиксу.</p></div>
+          <div class="card"><h3>B-дерево</h3><p>Широкие узлы под размер дисковой страницы. Индексы в СУБД.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout"><span class="callout-label">Где используется</span>Файловая система, DOM страницы, индексы баз данных (B-tree), JSON и AST в парсерах, решающие деревья в ML, приоритетные очереди, иерархии категорий и организаций.</div>
+  </div>
+  <div class="folio"><span class="num">30</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 31 Бинарное дерево и BST: иллюстрации -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Сравнение структур</div>
+      <h2 class="heading">Бинарное дерево и дерево поиска (BST)</h2>
+      <p class="lede">В <b style="color:var(--text)">бинарном дереве</b> у каждого узла максимум два потомка (left, right). <b style="color:var(--text)">BST</b> добавляет строгий порядок: всё слева меньше узла, всё справа — больше.</p>
+    </div>
+    <div class="row" style="margin-top:1.4vh;">
+      <div class="col">
+        <div class="card">
+          <h3>Бинарное дерево (Binary Tree)</h3>
+          <p style="margin-bottom:10px;">Ограничено только количество потомков (≤ 2). Значения могут лежать в любом порядке — поиск требует обхода O(n).</p>
+          <div class="diagram" style="padding:10px;">
+            <svg viewBox="0 0 360 210" style="max-height:205px;" xmlns="http://www.w3.org/2000/svg">
+              <!-- Edges -->
+              <line x1="180" y1="32" x2="100" y2="92" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+              <line x1="180" y1="32" x2="260" y2="92" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+              <line x1="100" y1="92" x2="55" y2="156" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+              <line x1="100" y1="92" x2="145" y2="156" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+              <line x1="260" y1="92" x2="305" y2="156" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+
+              <!-- Labels left/right -->
+              <text x="128" y="55" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5">left</text>
+              <text x="220" y="55" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5">right</text>
+
+              <!-- Nodes -->
+              <circle cx="180" cy="32" r="19" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+              <text x="180" y="37" fill="#f7c877" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">12</text>
+
+              <circle cx="100" cy="92" r="18" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+              <text x="100" y="97" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">99</text>
+
+              <circle cx="260" cy="92" r="18" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+              <text x="260" y="97" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">4</text>
+
+              <circle cx="55" cy="156" r="17" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+              <text x="55" y="161" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">7</text>
+
+              <circle cx="145" cy="156" r="17" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+              <text x="145" y="161" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">15</text>
+
+              <circle cx="305" cy="156" r="17" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+              <text x="305" y="161" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle">21</text>
+
+              <text x="180" y="198" fill="#b8a88d" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">99 слева от 12 — это нормально для обычного дерева</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3>Дерево поиска (Binary Search Tree)</h3>
+          <p style="margin-bottom:10px;">На каждом шаге отсекается половина дерева. Поиск <b style="color:var(--green-ok)">7</b>: <code style="font-family:var(--mono); color:var(--amber-soft);">8 → 3 → 6 → 7</code> за O(log n).</p>
+          <div class="diagram" style="padding:10px;">
+            <svg viewBox="0 0 360 210" style="max-height:205px;" xmlns="http://www.w3.org/2000/svg">
+              <!-- Search path highlighted -->
+              <line x1="180" y1="30" x2="105" y2="82" stroke="#f2a93b" stroke-width="2.4"/>
+              <line x1="180" y1="30" x2="255" y2="82" stroke="rgba(243,234,217,0.22)" stroke-width="1.6"/>
+              <line x1="105" y1="82" x2="58" y2="136" stroke="rgba(243,234,217,0.22)" stroke-width="1.6"/>
+              <line x1="105" y1="82" x2="152" y2="136" stroke="#f2a93b" stroke-width="2.4"/>
+              <line x1="255" y1="82" x2="298" y2="136" stroke="rgba(243,234,217,0.22)" stroke-width="1.6"/>
+              <line x1="152" y1="136" x2="124" y2="184" stroke="rgba(243,234,217,0.22)" stroke-width="1.6"/>
+              <line x1="152" y1="136" x2="182" y2="184" stroke="#92a878" stroke-width="2.4"/>
+
+              <!-- < and > hints -->
+              <text x="122" y="48" fill="#f7c877" font-family="JetBrains Mono" font-size="10.5">&lt; 8</text>
+              <text x="224" y="48" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5">&gt; 8</text>
+              <text x="136" y="106" fill="#f7c877" font-family="JetBrains Mono" font-size="10.5">&gt; 3</text>
+              <text x="174" y="160" fill="#92a878" font-family="JetBrains Mono" font-size="10.5">&gt; 6</text>
+
+              <!-- Nodes -->
+              <circle cx="180" cy="30" r="18" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+              <text x="180" y="35" fill="#f7c877" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">8</text>
+
+              <circle cx="105" cy="82" r="17" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+              <text x="105" y="87" fill="#f7c877" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">3</text>
+
+              <circle cx="255" cy="82" r="17" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+              <text x="255" y="87" fill="#b8a88d" font-family="JetBrains Mono" font-size="13" text-anchor="middle">10</text>
+
+              <circle cx="58" cy="136" r="16" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+              <text x="58" y="141" fill="#b8a88d" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">1</text>
+
+              <circle cx="152" cy="136" r="16" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+              <text x="152" y="141" fill="#f7c877" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle" font-weight="700">6</text>
+
+              <circle cx="298" cy="136" r="16" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+              <text x="298" y="141" fill="#b8a88d" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">14</text>
+
+              <circle cx="124" cy="184" r="15" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+              <text x="124" y="189" fill="#b8a88d" font-family="JetBrains Mono" font-size="12" text-anchor="middle">4</text>
+
+              <circle cx="182" cy="184" r="16" fill="#24190f" stroke="#92a878" stroke-width="2.2"/>
+              <text x="182" y="189" fill="#92a878" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle" font-weight="700">7</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">31</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 29 BST: реализация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Бинарное дерево поиска</h2>
+      <p class="lede">Инвариант: всё в левом поддереве меньше значения узла, всё в правом — больше. На каждом шаге отбрасывается половина дерева.</p>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">bst.py</div>
+        <pre class="code sm" data-lang="py">class TreeNode:
+    __slots__ = ("value", "left", "right")
+
+    def __init__(self, value):
+        self.value = value
+        self.left = None
+        self.right = None
+
+
+class BST:
+    def __init__(self):
+        self.root = None
+
+    def insert(self, value):             # O(log n) в среднем
+        self.root = self._insert(self.root, value)
+
+    def _insert(self, node, value):
+        if node is None:
+            return TreeNode(value)
+        if value &lt; node.value:
+            node.left = self._insert(node.left, value)
+        elif value &gt; node.value:
+            node.right = self._insert(node.right, value)
+        return node                      # дубликаты игнорируем</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">bst.py (продолжение)</div>
+        <pre class="code sm" data-lang="py">    def search(self, value):             # O(log n)
+        node = self.root
+        while node:
+            if value == node.value:
+                return True
+            node = node.left if value &lt; node.value else node.right
+        return False
+
+    def min_value(self):
+        node = self.root
+        while node and node.left:
+            node = node.left
+        return node.value if node else None
+
+    def height(self, node="root"):
+        if node == "root":
+            node = self.root
+        if node is None:
+            return 0
+        return 1 + max(self.height(node.left),
+                       self.height(node.right))</pre>
+        <div class="callout"><span class="callout-label">Подвох</span>Если вставлять уже отсортированные данные, BST вырождается в связный список и поиск деградирует до <b>O(n)</b>. Поэтому в реальных системах используют самобалансирующиеся деревья.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">32</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 30 DFS -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Обход в глубину</div>
+      <h2 class="heading">DFS: идём вглубь до упора</h2>
+      <p class="lede">Depth-First Search спускается по одной ветке максимально глубоко, затем возвращается и пробует следующую. Работает на стеке — явном или на стеке вызовов через рекурсию.</p>
+    </div>
+    <div class="row" style="gap:2.2vw;">
+      <div class="col" style="flex:0.88;">
+        <div class="diagram" style="height:100%; padding:10px;">
+          <svg viewBox="0 0 280 280" style="max-height:275px;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-dfs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f2a93b"/>
+              </marker>
+              <marker id="arr-dfs-back" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d9722e"/>
+              </marker>
+            </defs>
+            <!-- Tree Edges -->
+            <line x1="140" y1="38" x2="76" y2="110" stroke="rgba(243,234,217,0.22)" stroke-width="1.8"/>
+            <line x1="140" y1="38" x2="204" y2="110" stroke="rgba(243,234,217,0.22)" stroke-width="1.8"/>
+            <line x1="76" y1="110" x2="40" y2="190" stroke="rgba(243,234,217,0.22)" stroke-width="1.8"/>
+            <line x1="76" y1="110" x2="112" y2="190" stroke="rgba(243,234,217,0.22)" stroke-width="1.8"/>
+            <line x1="204" y1="110" x2="236" y2="190" stroke="rgba(243,234,217,0.22)" stroke-width="1.8"/>
+
+            <!-- DFS Path arrows -->
+            <path d="M 122 50 L 88 90" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-dfs)"/>
+            <path d="M 62 126 L 44 166" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-dfs)"/>
+            <!-- Backtrack dashed -->
+            <path d="M 55 178 Q 76 156 68 130" fill="none" stroke="#d9722e" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-dfs-back)"/>
+            <path d="M 88 126 L 106 166" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-dfs)"/>
+            <path d="M 158 50 L 192 90" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-dfs)"/>
+            <path d="M 212 128 L 228 166" stroke="#f2a93b" stroke-width="2" marker-end="url(#arr-dfs)"/>
+
+            <!-- Nodes + order badges -->
+            <circle cx="140" cy="38" r="19" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+            <text x="140" y="43" fill="#f7c877" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">A</text>
+            <circle cx="160" cy="22" r="9" fill="#f2a93b"/><text x="160" y="26" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">1</text>
+
+            <circle cx="76" cy="110" r="18" fill="#24190f" stroke="#f2a93b" stroke-width="1.8"/>
+            <text x="76" y="115" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">B</text>
+            <circle cx="95" cy="94" r="9" fill="#f2a93b"/><text x="95" y="98" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">2</text>
+
+            <circle cx="40" cy="190" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+            <text x="40" y="195" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">D</text>
+            <circle cx="58" cy="174" r="9" fill="#92a878"/><text x="58" y="178" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">3</text>
+
+            <circle cx="112" cy="190" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+            <text x="112" y="195" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">E</text>
+            <circle cx="130" cy="174" r="9" fill="#92a878"/><text x="130" y="178" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">4</text>
+
+            <circle cx="204" cy="110" r="18" fill="#24190f" stroke="#f2a93b" stroke-width="1.8"/>
+            <text x="204" y="115" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">C</text>
+            <circle cx="223" cy="94" r="9" fill="#f2a93b"/><text x="223" y="98" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">5</text>
+
+            <circle cx="236" cy="190" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+            <text x="236" y="195" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">F</text>
+            <circle cx="254" cy="174" r="9" fill="#92a878"/><text x="254" y="178" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">6</text>
+
+            <text x="140" y="238" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">Порядок: A → B → D → E → C → F</text>
+            <text x="140" y="256" fill="#d9722e" font-family="JetBrains Mono" font-size="10" text-anchor="middle">Пунктир — возврат (backtracking) по стеку</text>
+          </svg>
+        </div>
+      </div>
+      <div class="col">
+        <div class="code-label">три порядка обхода дерева</div>
+        <pre class="code sm" data-lang="py">def inorder(node, out):      # левый -&gt; узел -&gt; правый
+    if node:
+        inorder(node.left, out)
+        out.append(node.value)
+        inorder(node.right, out)
+    return out               # для BST даёт отсортированный список
+
+def preorder(node, out):     # узел -&gt; левый -&gt; правый
+    if node:
+        out.append(node.value)
+        preorder(node.left, out)
+        preorder(node.right, out)
+    return out               # копирование дерева, сериализация
+
+def postorder(node, out):    # левый -&gt; правый -&gt; узел
+    if node:
+        postorder(node.left, out)
+        postorder(node.right, out)
+        out.append(node.value)
+    return out               # удаление дерева, подсчёт размеров</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">DFS на графе без рекурсии</div>
+        <pre class="code sm" data-lang="py">def dfs(graph, start):
+    visited = set()
+    stack = [start]
+    order = []
+
+    while stack:
+        node = stack.pop()          # берём последний
+        if node in visited:
+            continue
+        visited.add(node)
+        order.append(node)
+        for neighbor in reversed(graph.adj[node]):
+            if neighbor not in visited:
+                stack.append(neighbor)
+
+    return order</pre>
+        <div class="callout"><span class="callout-label">Где нужен</span>Поиск циклов, топологическая сортировка, компоненты связности, решение лабиринтов и судоку, обход файловой системы. Память — <b>O(h)</b> по высоте, что выгодно на глубоких узких графах.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">33</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 31 BFS -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Обход в ширину</div>
+      <h2 class="heading">BFS: слой за слоем</h2>
+      <p class="lede">Breadth-First Search обходит все вершины на текущем расстоянии, прежде чем идти дальше. Работает на очереди. Главное свойство: в невзвешенном графе BFS находит <b style="color:var(--text)">кратчайший путь</b>.</p>
+    </div>
+    <div class="row" style="gap:2.2vw;">
+      <div class="col" style="flex:0.88;">
+        <div class="diagram" style="height:100%; padding:10px;">
+          <svg viewBox="0 0 280 280" style="max-height:275px;" xmlns="http://www.w3.org/2000/svg">
+            <!-- Level bands -->
+            <rect x="8" y="14" width="264" height="48" rx="6" fill="rgba(242,169,59,0.06)" stroke="rgba(242,169,59,0.2)" stroke-dasharray="3 3"/>
+            <text x="16" y="30" fill="#f7c877" font-family="JetBrains Mono" font-size="9.5">Уровень 0</text>
+
+            <rect x="8" y="84" width="264" height="52" rx="6" fill="rgba(146,168,120,0.06)" stroke="rgba(146,168,120,0.2)" stroke-dasharray="3 3"/>
+            <text x="16" y="100" fill="#92a878" font-family="JetBrains Mono" font-size="9.5">Уровень 1</text>
+
+            <rect x="8" y="162" width="264" height="52" rx="6" fill="rgba(217,114,46,0.06)" stroke="rgba(217,114,46,0.2)" stroke-dasharray="3 3"/>
+            <text x="16" y="178" fill="#d9722e" font-family="JetBrains Mono" font-size="9.5">Уровень 2</text>
+
+            <!-- Tree Edges -->
+            <line x1="140" y1="38" x2="76" y2="110" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+            <line x1="140" y1="38" x2="204" y2="110" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+            <line x1="76" y1="110" x2="40" y2="188" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+            <line x1="76" y1="110" x2="112" y2="188" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+            <line x1="204" y1="110" x2="236" y2="188" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+
+            <!-- Nodes + BFS order badges -->
+            <circle cx="140" cy="38" r="18" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+            <text x="140" y="43" fill="#f7c877" font-family="JetBrains Mono" font-size="14" text-anchor="middle" font-weight="700">A</text>
+            <circle cx="159" cy="22" r="9" fill="#f2a93b"/><text x="159" y="26" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">1</text>
+
+            <circle cx="76" cy="110" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+            <text x="76" y="115" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">B</text>
+            <circle cx="94" cy="94" r="9" fill="#92a878"/><text x="94" y="98" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">2</text>
+
+            <circle cx="204" cy="110" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+            <text x="204" y="115" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">C</text>
+            <circle cx="222" cy="94" r="9" fill="#92a878"/><text x="222" y="98" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">3</text>
+
+            <circle cx="40" cy="188" r="16" fill="#24190f" stroke="#d9722e" stroke-width="1.8"/>
+            <text x="40" y="193" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">D</text>
+            <circle cx="57" cy="173" r="9" fill="#d9722e"/><text x="57" y="177" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">4</text>
+
+            <circle cx="112" cy="188" r="16" fill="#24190f" stroke="#d9722e" stroke-width="1.8"/>
+            <text x="112" y="193" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">E</text>
+            <circle cx="129" cy="173" r="9" fill="#d9722e"/><text x="129" y="177" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">5</text>
+
+            <circle cx="236" cy="188" r="16" fill="#24190f" stroke="#d9722e" stroke-width="1.8"/>
+            <text x="236" y="193" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">F</text>
+            <circle cx="253" cy="173" r="9" fill="#d9722e"/><text x="253" y="177" fill="#140f0a" font-family="JetBrains Mono" font-size="10" text-anchor="middle" font-weight="700">6</text>
+
+            <text x="140" y="238" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">Порядок: A → B → C → D → E → F</text>
+            <text x="140" y="256" fill="#b8a88d" font-family="JetBrains Mono" font-size="10" text-anchor="middle">Очередь: [A] → [B,C] → [D,E,F]</text>
+          </svg>
+        </div>
+      </div>
+      <div class="col">
+        <div class="code-label">bfs.py</div>
+        <pre class="code sm" data-lang="py">from collections import deque
+
+def bfs(graph, start):
+    visited = {start}
+    queue = deque([start])
+    order = []
+
+    while queue:
+        node = queue.popleft()       # берём первый
+        order.append(node)
+        for neighbor in graph.adj[node]:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+    return order</pre>
+        <div class="code-label" style="margin-top:1.6vh;">обход дерева по уровням</div>
+        <pre class="code sm" data-lang="py">def level_order(root):
+    if not root:
+        return []
+    result, queue = [], deque([root])
+    while queue:
+        level = []
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            level.append(node.value)
+            if node.left:  queue.append(node.left)
+            if node.right: queue.append(node.right)
+        result.append(level)
+    return result</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">кратчайший путь</div>
+        <pre class="code sm" data-lang="py">def shortest_path(graph, start, goal):
+    if start == goal:
+        return [start]
+    prev = {start: None}
+    queue = deque([start])
+
+    while queue:
+        node = queue.popleft()
+        for nb in graph.adj[node]:
+            if nb in prev:
+                continue
+            prev[nb] = node
+            if nb == goal:
+                path = [goal]
+                while prev[path[-1]] is not None:
+                    path.append(prev[path[-1]])
+                return path[::-1]
+            queue.append(nb)
+
+    return None      # пути не существует</pre>
+        <table class="cmp" style="margin-top:1.6vh;">
+          <tr><th>Критерий</th><th>DFS</th><th>BFS</th></tr>
+          <tr><td>структура</td><td>стек</td><td>очередь</td></tr>
+          <tr><td>память</td><td>O(h)</td><td>O(ширина)</td></tr>
+          <tr><td>кратчайший путь</td><td class="no">нет</td><td class="ok">да</td></tr>
+          <tr><td>время</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">34</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 35 SECTION куча -->
+<section class="slide section">
+  <div class="slide-inner">
+    <div class="idx">Раздел 08</div>
+    <h2 class="title" style="font-size:clamp(32px,4.2vw,60px);">Куча (Heap)</h2>
+    <ul class="topics">
+      <li>Суть и инвариант кучи</li>
+      <li>Хранение в плоском массиве</li>
+      <li>Операции и их сложности</li>
+      <li>Своя реализация и heapq</li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">35</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 36 Куча: суть и иллюстрация -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Определение и суть</div>
+      <h2 class="heading">Куча: быстрый доступ к минимуму за O(1)</h2>
+      <p class="lede">Куча (бинарная) — это <b style="color:var(--text)">полное бинарное дерево</b>, в котором родитель всегда ≤ потомков (<b style="color:var(--text)">Min-Heap</b>) или ≥ потомков (<b style="color:var(--text)">Max-Heap</b>). Наверху всегда экстремум, но целиком дерево не отсортировано.</p>
+    </div>
+    <div class="diagram" style="margin-top:1.2vh; padding:12px 16px;">
+      <svg viewBox="0 0 840 185" style="max-height:180px;" xmlns="http://www.w3.org/2000/svg">
+        <!-- Tree part (left) -->
+        <text x="175" y="16" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">Дерево Min-Heap (родитель ≤ детей)</text>
+        <line x1="175" y1="42" x2="100" y2="92" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+        <line x1="175" y1="42" x2="250" y2="92" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+        <line x1="100" y1="92" x2="58" y2="146" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+        <line x1="100" y1="92" x2="142" y2="146" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+        <line x1="250" y1="92" x2="210" y2="146" stroke="rgba(243,234,217,0.3)" stroke-width="1.8"/>
+
+        <!-- Tree nodes -->
+        <circle cx="175" cy="42" r="18" fill="#24190f" stroke="#f2a93b" stroke-width="2.2"/>
+        <text x="175" y="47" fill="#f7c877" font-family="JetBrains Mono" font-size="13.5" text-anchor="middle" font-weight="700">10</text>
+        <text x="202" y="34" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">[0]</text>
+
+        <circle cx="100" cy="92" r="17" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+        <text x="100" y="97" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">15</text>
+        <text x="72" y="84" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">[1]</text>
+
+        <circle cx="250" cy="92" r="17" fill="#24190f" stroke="rgba(243,234,217,0.3)" stroke-width="1.6"/>
+        <text x="250" y="97" fill="#f5ecdc" font-family="JetBrains Mono" font-size="13" text-anchor="middle" font-weight="700">20</text>
+        <text x="275" y="84" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10">[2]</text>
+
+        <circle cx="58" cy="146" r="16" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="58" y="151" fill="#b8a88d" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">30</text>
+        <text x="58" y="174" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10" text-anchor="middle">[3]</text>
+
+        <circle cx="142" cy="146" r="16" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="142" y="151" fill="#b8a88d" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">25</text>
+        <text x="142" y="174" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10" text-anchor="middle">[4]</text>
+
+        <circle cx="210" cy="146" r="16" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="210" y="151" fill="#b8a88d" font-family="JetBrains Mono" font-size="12.5" text-anchor="middle">40</text>
+        <text x="210" y="174" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10" text-anchor="middle">[5]</text>
+
+        <!-- Divider -->
+        <line x1="350" y1="18" x2="350" y2="170" stroke="rgba(243,234,217,0.12)" stroke-dasharray="4 4"/>
+
+        <!-- Array representation (right) -->
+        <text x="595" y="16" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle" font-weight="600">Как лежит в памяти (обычный list без указателей)</text>
+
+        <!-- Array cells -->
+        <rect x="385" y="54" width="66" height="44" rx="6" fill="#24190f" stroke="#f2a93b" stroke-width="2"/>
+        <text x="418" y="81" fill="#f7c877" font-family="JetBrains Mono" font-size="15" text-anchor="middle" font-weight="700">10</text>
+        <text x="418" y="114" fill="#f2a93b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">i = 0</text>
+
+        <rect x="457" y="54" width="66" height="44" rx="6" fill="#24190f" stroke="#92a878" stroke-width="1.8"/>
+        <text x="490" y="81" fill="#f5ecdc" font-family="JetBrains Mono" font-size="15" text-anchor="middle" font-weight="700">15</text>
+        <text x="490" y="114" fill="#92a878" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">i = 1</text>
+
+        <rect x="529" y="54" width="66" height="44" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="562" y="81" fill="#f5ecdc" font-family="JetBrains Mono" font-size="15" text-anchor="middle">20</text>
+        <text x="562" y="114" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">i = 2</text>
+
+        <rect x="601" y="54" width="66" height="44" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="634" y="81" fill="#b8a88d" font-family="JetBrains Mono" font-size="15" text-anchor="middle">30</text>
+        <text x="634" y="114" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">i = 3</text>
+
+        <rect x="673" y="54" width="66" height="44" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="706" y="81" fill="#b8a88d" font-family="JetBrains Mono" font-size="15" text-anchor="middle">25</text>
+        <text x="706" y="114" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">i = 4</text>
+
+        <rect x="745" y="54" width="66" height="44" rx="6" fill="#24190f" stroke="rgba(243,234,217,0.28)" stroke-width="1.5"/>
+        <text x="778" y="81" fill="#b8a88d" font-family="JetBrains Mono" font-size="15" text-anchor="middle">40</text>
+        <text x="778" y="114" fill="#7d6f5b" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">i = 5</text>
+
+        <!-- Index link arcs -->
+        <path d="M 490 52 Q 562 28 634 52" fill="none" stroke="#92a878" stroke-width="1.4" stroke-dasharray="3 2"/>
+        <path d="M 490 52 Q 598 22 706 52" fill="none" stroke="#92a878" stroke-width="1.4" stroke-dasharray="3 2"/>
+        <text x="595" y="142" fill="#f7c877" font-family="JetBrains Mono" font-size="11.5" text-anchor="middle">left = 2*i + 1   ·   right = 2*i + 2   ·   parent = (i - 1) // 2</text>
+        <text x="595" y="162" fill="#b8a88d" font-family="JetBrains Mono" font-size="10.5" text-anchor="middle">Для i=1 (15): дети на 3 (30) и 4 (25), родитель на 0 (10)</text>
+      </svg>
+    </div>
+    <div class="row" style="margin-top:1.6vh;">
+      <div class="col">
+        <div class="callout" style="margin-top:0;"><span class="callout-label">Почему массив</span>Полное дерево заполняется строго слева направо без «дырок», поэтому связи считаются арифметикой по индексам — экономия памяти и отличный кэш.</div>
+      </div>
+      <div class="col">
+        <div class="callout" style="margin-top:0;"><span class="callout-label">Где используется</span>Очереди с приоритетом, алгоритм Дейкстры, задачи Top-K элементов, планировщики задач ОС, поиск медианы в потоке данных.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">36</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 37 Куча: операции и сложности -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Механика работы</div>
+      <h2 class="heading">Основные операции кучи и их сложности</h2>
+      <p class="lede">Вся работа кучи строится на двух процедурах восстановления порядка: <b style="color:var(--text)">просеивании вверх (sift_up)</b> и <b style="color:var(--text)">просеивании вниз (sift_down)</b> по высоте дерева log n.</p>
+    </div>
+    <div class="row" style="margin-top:1.4vh;">
+      <div class="col">
+        <ul class="plain" style="margin-top:0;">
+          <li><span class="mk"></span><span><b>Добавление (push) — O(log n):</b> кладём элемент в конец массива и «всплываем» вверх (меняем с родителем), пока он меньше родителя.</span></li>
+          <li><span class="mk"></span><span><b>Удаление корня (pop) — O(log n):</b> забираем <code style="font-family:var(--mono); color:var(--amber-soft);">heap[0]</code>, на его место ставим последний элемент массива и «топим» вниз (меняем с меньшим из детей), пока порядок не восстановится.</span></li>
+          <li><span class="mk"></span><span><b>Поиск элемента (search) — O(n):</b> куча гарантирует порядок только между родителем и детьми, а не между ветками. Поэтому для поиска произвольного значения нужен линейный проход.</span></li>
+          <li><span class="mk"></span><span><b>Построение (heapify) — O(n):</b> просеивание вниз от середины массива до корня (листья уже корректны).</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <table class="cmp" style="margin-top:0;">
+          <tr><th>Операция</th><th>Сложность</th><th>Примечание</th></tr>
+          <tr><td>peek() (минимум)</td><td class="ok">O(1)</td><td>всегда в heap[0]</td></tr>
+          <tr><td>push(x)</td><td class="mid">O(log n)</td><td>в конец + sift_up</td></tr>
+          <tr><td>pop() (снять мин.)</td><td class="mid">O(log n)</td><td>хвост в корень + sift_down</td></tr>
+          <tr><td>search(x)</td><td class="no">O(n)</td><td>куча не отсортирована</td></tr>
+          <tr><td>удаление произвольного</td><td class="no">O(n)</td><td>O(n) поиск + O(log n) сдвиг</td></tr>
+          <tr><td>heapify(arr)</td><td class="ok">O(n)</td><td>сборка кучи на месте</td></tr>
+        </table>
+        <div class="callout"><span class="callout-label">Важное отличие от BST</span>В BST поиск любого элемента стоит <b>O(log n)</b>, но нельзя собрать дерево из массива за O(n) без сортировки. В куче минимум всегда за <b>O(1)</b>, но поиск произвольного числа — <b>O(n)</b>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">37</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 38 Куча: реализация вручную и на Python -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Реализация на Python</div>
+      <h2 class="heading">Куча вручную и через модуль heapq</h2>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="code-label">min_heap.py (реализация вручную)</div>
+        <pre class="code sm" data-lang="py">class MinHeap:
+    def __init__(self):
+        self.a = []
+
+    def peek(self): return self.a[0]     # O(1)
+
+    def push(self, val):                 # O(log n)
+        self.a.append(val)
+        self._sift_up(len(self.a) - 1)
+
+    def pop(self):                       # O(log n)
+        top = self.a[0]
+        last = self.a.pop()
+        if self.a:
+            self.a[0] = last
+            self._sift_down(0)
+        return top
+
+    def _sift_up(self, i):
+        while i &gt; 0:
+            p = (i - 1) // 2
+            if self.a[i] &gt;= self.a[p]: break
+            self.a[i], self.a[p] = self.a[p], self.a[i]
+            i = p
+
+    def _sift_down(self, i):
+        n = len(self.a)
+        while 2 * i + 1 &lt; n:
+            c = 2 * i + 1
+            if c + 1 &lt; n and self.a[c + 1] &lt; self.a[c]:
+                c += 1
+            if self.a[i] &lt;= self.a[c]: break
+            self.a[i], self.a[c] = self.a[c], self.a[i]
+            i = c</pre>
+      </div>
+      <div class="col">
+        <div class="code-label">heapq_stdlib.py (встроенная в Python)</div>
+        <pre class="code sm" data-lang="py">import heapq
+
+nums = [40, 15, 20, 10, 30]
+heapq.heapify(nums)           # O(n) превращает list в кучу
+print(nums[0])                # 10 — минимум, O(1)
+
+heapq.heappush(nums, 5)       # O(log n)
+smallest = heapq.heappop(nums)  # 5, O(log n)
+
+# 3 наибольших / наименьших элемента
+heapq.nlargest(2, nums)       # [40, 30]
+heapq.nsmallest(2, nums)      # [10, 15]
+
+# Max-Heap в Python: храним числа со знаком минус
+max_h = []
+for x in [10, 30, 20]:
+    heapq.heappush(max_h, -x)
+-heapq.heappop(max_h)         # 30 (максимум)</pre>
+        <div class="callout"><span class="callout-label">Особенность heapq</span>В Python нет отдельного класса Heap — <b>heapq</b> работает поверх обычного <b>list</b> и реализует только Min-Heap.</div>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="num">38</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 39 Сводная таблица -->
+<section class="slide">
+  <div class="slide-inner">
+    <div class="content-top">
+      <div class="kicker">Шпаргалка</div>
+      <h2 class="heading">Сводная таблица сложностей</h2>
+    </div>
+    <table class="cmp">
+      <tr><th>Структура</th><th>Доступ</th><th>Поиск</th><th>Вставка</th><th>Удаление</th><th>Память</th></tr>
+      <tr><td>Массив</td><td class="ok">O(1)</td><td class="no">O(n)</td><td class="no">O(n)</td><td class="no">O(n)</td><td>O(n)</td></tr>
+      <tr><td>Динамический массив</td><td class="ok">O(1)</td><td class="no">O(n)</td><td class="ok">O(1)* в конец</td><td class="no">O(n)</td><td>O(n)</td></tr>
+      <tr><td>Односвязный список</td><td class="no">O(n)</td><td class="no">O(n)</td><td class="ok">O(1) в начало</td><td class="ok">O(1) в начало</td><td>O(n)</td></tr>
+      <tr><td>Двусвязный список</td><td class="no">O(n)</td><td class="no">O(n)</td><td class="ok">O(1) по концам</td><td class="ok">O(1) по узлу</td><td>O(n)</td></tr>
+      <tr><td>Стек</td><td class="no">O(n)</td><td class="no">O(n)</td><td class="ok">O(1)</td><td class="ok">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Очередь / deque</td><td class="no">O(n)</td><td class="no">O(n)</td><td class="ok">O(1)</td><td class="ok">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Хеш-таблица</td><td>—</td><td class="ok">O(1) средн.</td><td class="ok">O(1) средн.</td><td class="ok">O(1) средн.</td><td>O(n)</td></tr>
+      <tr><td>BST сбалансированное</td><td class="mid">O(log n)</td><td class="mid">O(log n)</td><td class="mid">O(log n)</td><td class="mid">O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Куча (heap)</td><td class="ok">O(1) минимум</td><td class="no">O(n)</td><td class="mid">O(log n)</td><td class="mid">O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Граф (список смежн.)</td><td>—</td><td>O(V + E) обход</td><td class="ok">O(1) ребро</td><td class="mid">O(степень)</td><td>O(V + E)</td></tr>
+    </table>
+    <div class="callout"><span class="callout-label">Как выбирать</span>Нужен доступ по индексу — массив. Частые вставки и удаления по краям — deque или связный список. Поиск по ключу — хеш-таблица. Нужен порядок и диапазонные запросы — сбалансированное дерево. Нужен минимум или максимум на каждом шаге — куча.</div>
+  </div>
+  <div class="folio"><span class="num">39</span><span class="sep">/</span><span>40</span></div>
+  <div class="progress" data-progress></div>
+</section>
+
+<!-- 33 CLOSING -->
+<section class="slide closing">
+  <div class="brandmark"><span class="dot"></span>KIRO TEAM · DATA STRUCTURES</div>
+  <div class="slide-inner">
+    <div class="kicker">Что делать дальше</div>
+    <h1>Структуру выбирают<br>под операции, а не наоборот</h1>
+    <p class="lede" style="margin-top:2vh; max-width:64ch;">Сначала выпишите, какие операции будут выполняться чаще всего, — и только потом подбирайте структуру, в которой эти операции дешевле.</p>
+    <ul class="plain" style="margin-top:3.2vh; max-width:66ch;">
+      <li><span class="mk"></span><span>Реализуйте связный список, стек и очередь с нуля — без этого механика не усваивается</span></li>
+      <li><span class="mk"></span><span>Напишите свою хеш-таблицу и проверьте, что происходит при коллизиях</span></li>
+      <li><span class="mk"></span><span>Решите по 3 задачи на DFS и BFS: острова на сетке, кратчайший путь, топологическая сортировка</span></li>
+      <li><span class="mk"></span><span>Перед каждым решением называйте сложность вслух — это главный навык на собеседовании</span></li>
+    </ul>
+  </div>
+  <div class="folio"><span class="num">40</span><span class="sep">/</span><span>40</span></div>
+</section>
+
+</div>
+
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const deck = document.getElementById('deck');
+  const progressHolders = document.querySelectorAll('[data-progress]');
+
+  function buildDots(){
+    progressHolders.forEach(holder=>{
+      holder.innerHTML = '';
+      slides.forEach((s,i)=>{
+        const pip = document.createElement('div');
+        pip.className = 'pip';
+        pip.dataset.index = i;
+        holder.appendChild(pip);
+      });
+    });
+  }
+  buildDots();
+
+  function setActive(idx){
+    document.querySelectorAll('.pip').forEach(p=>{
+      p.classList.toggle('active', Number(p.dataset.index)===idx);
+    });
+  }
+
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        setActive(slides.indexOf(entry.target));
+      }
+    });
+  }, { root: deck, threshold: 0.6 });
+  slides.forEach(s=>io.observe(s));
+  setActive(0);
+
+  function currentIndex(){
+    const scrollTop = deck.scrollTop;
+    let closest = 0, closestDist = Infinity;
+    slides.forEach((s,i)=>{
+      const d = Math.abs(s.offsetTop - scrollTop);
+      if(d < closestDist){ closestDist = d; closest = i; }
+    });
+    return closest;
+  }
+
+  function goTo(idx){
+    idx = Math.max(0, Math.min(slides.length-1, idx));
+    slides[idx].scrollIntoView({ behavior:'smooth' });
+  }
+
+  document.getElementById('navDown').addEventListener('click', ()=> goTo(currentIndex()+1));
+  document.getElementById('navUp').addEventListener('click', ()=> goTo(currentIndex()-1));
+
+  window.addEventListener('keydown', (e)=>{
+    if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){
+      e.preventDefault(); goTo(currentIndex()+1);
+    } else if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){
+      e.preventDefault(); goTo(currentIndex()-1);
+    } else if(e.key === 'Home'){
+      e.preventDefault(); goTo(0);
+    } else if(e.key === 'End'){
+      e.preventDefault(); goTo(slides.length-1);
+    }
+  });
+
+  const KEYWORDS = ['def','if','elif','else','for','while','in','return','break','continue',
+    'import','from','as','True','False','None','and','or','not','class','pass','try','except',
+    'with','lambda','is','raise','yield','nonlocal','global','async','await'];
+
+  function escapeHtml(str){
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function highlight(code){
+    let escaped = escapeHtml(code);
+    escaped = escaped.replace(/(#.*)$/gm, '§COM§$1§/COM§');
+    escaped = escaped.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g, '§STR§$1§/STR§');
+    escaped = escaped.replace(/\b(\d+\.?\d*)\b/g, '§NUM§$1§/NUM§');
+    const kwPattern = new RegExp('\\b(' + KEYWORDS.join('|') + ')\\b', 'g');
+    escaped = escaped.replace(kwPattern, '§KW§$1§/KW§');
+    escaped = escaped.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\()/g, '§FN§$1§/FN§');
+
+    escaped = escaped
+      .replace(/§COM§/g,'<span class="com">').replace(/§\/COM§/g,'</span>')
+      .replace(/§STR§/g,'<span class="str">').replace(/§\/STR§/g,'</span>')
+      .replace(/§NUM§/g,'<span class="num">').replace(/§\/NUM§/g,'</span>')
+      .replace(/§KW§/g,'<span class="kw">').replace(/§\/KW§/g,'</span>')
+      .replace(/§FN§/g,'<span class="fn">').replace(/§\/FN§/g,'</span>');
+
+    return escaped;
+  }
+
+  document.querySelectorAll('pre.code[data-lang="py"]').forEach(block=>{
+    block.innerHTML = highlight(block.textContent);
+  });
+})();
+</script>
+
+</body>
+</html>

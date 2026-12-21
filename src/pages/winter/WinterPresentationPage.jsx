@@ -4,6 +4,7 @@ import { api } from '../../api'
 import deckHtml from '../../data/winter/pythonTop100Deck.html?raw'
 import advancedDeckHtml from '../../data/winter/pythonAdvancedInterview.html?raw'
 import algorithmsDeckHtml from '../../data/winter/algorithmsAutumnCamp.html?raw'
+import dataStructuresDeckHtml from '../../data/winter/dataStructures.html?raw'
 import { PYTHON_TOP100_TOC } from '../../data/winter/pythonTop100Toc'
 import '../../winterPresentation.css'
 
@@ -363,6 +364,7 @@ export default function WinterPresentationPage({ user }) {
         const url = String(rec?.videoUrl || '')
         if (url.includes('part1.mp4')) setKind('advanced')
         else if (url.includes('video1692349219.mp4') || url.includes('video1126159408.mp4')) setKind('algorithms')
+        else if (url.includes('video1360439765.mp4') || url.includes('video1358422651.mp4')) setKind('data-structures')
         else setKind('none')
       })
       .catch(() => { if (alive) setKind('none') })
@@ -393,6 +395,7 @@ export default function WinterPresentationPage({ user }) {
   if (kind === 'top100') return <PresentationDeck />
   if (kind === 'advanced') return <IframePresentationDeck html={advancedDeckHtml} title="Продвинутые вопросы с собеседований Python" />
   if (kind === 'algorithms') return <IframePresentationDeck html={algorithmsDeckHtml} title="Алгоритмы: суть и реализация" />
+  if (kind === 'data-structures') return <IframePresentationDeck html={dataStructuresDeckHtml} title="Структуры данных" />
 
   return (
     <section className="page active prg-page is-winter wrec-page">

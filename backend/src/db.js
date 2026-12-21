@@ -1679,6 +1679,41 @@ function migrate() {
       console.log('✅ Migration 62 completed: seeded Dec 14 Algorithms Part 2 recording')
     }).immediate()
   }
+  // Миграция 63: записи созвонов 19 и 22 декабря (Структуры данных. Часть 1 и Часть 2)
+  if (db.pragma('user_version', { simple: true }) < 63) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 63) return
+      const now = new Date().toISOString()
+      const exists1 = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video1360439765.mp4%'").get()
+      if (!exists1) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Структуры данных. Часть 1',
+          'Запись встречи 19 декабря',
+          '2026-12-19',
+          'https://s3.regru.cloud/kirocamp/video1360439765.mp4',
+          now
+        )
+      }
+      const exists2 = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video1358422651.mp4%'").get()
+      if (!exists2) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Структуры данных. Часть 2',
+          'Запись встречи 22 декабря',
+          '2026-12-22',
+          'https://s3.regru.cloud/kirocamp/video1358422651.mp4',
+          now
+        )
+      }
+      db.pragma('user_version = 63')
+      console.log('✅ Migration 63 completed: seeded Dec 19 & Dec 22 Data Structures recordings')
+    }).immediate()
+  }
 }
 
 migrate()
