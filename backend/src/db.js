@@ -1714,6 +1714,61 @@ function migrate() {
       console.log('✅ Migration 63 completed: seeded Dec 19 & Dec 22 Data Structures recordings')
     }).immediate()
   }
+  // Миграция 64: запись созвона 27 декабря (Базы данных и SQL. Часть 1) + уточнение даты 21 декабря для Структур данных Ч2
+  if (db.pragma('user_version', { simple: true }) < 64) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 64) return
+      const now = new Date().toISOString()
+
+      const existsSql = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video2617497917.mp4%'").get()
+      if (!existsSql) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Базы данных и SQL. Часть 1',
+          'Запись встречи 27 декабря',
+          '2026-12-27',
+          'https://s3.regru.cloud/kirocamp/video2617497917.mp4',
+          now
+        )
+      }
+
+      const ds1 = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video1360439765.mp4%'").get()
+      if (!ds1) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Структуры данных. Часть 1',
+          'Запись встречи 19 декабря',
+          '2026-12-19',
+          'https://s3.regru.cloud/kirocamp/video1360439765.mp4',
+          now
+        )
+      }
+
+      const ds2 = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video1358422651.mp4%'").get()
+      if (!ds2) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Структуры данных. Часть 2',
+          'Запись встречи 21 декабря',
+          '2026-12-21',
+          'https://s3.regru.cloud/kirocamp/video1358422651.mp4',
+          now
+        )
+      } else {
+        db.prepare("UPDATE winter_recordings SET date = ?, description = ? WHERE id = ?")
+          .run('2026-12-21', 'Запись встречи 21 декабря', ds2.id)
+      }
+
+      db.pragma('user_version = 64')
+      console.log('✅ Migration 64 completed: seeded Dec 27 SQL Part 1 & updated Dec 21 Data Structures Part 2')
+    }).immediate()
+  }
 }
 
 migrate()
