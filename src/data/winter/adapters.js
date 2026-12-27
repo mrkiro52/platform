@@ -18,6 +18,8 @@ export function lessonFromWeek(ch) {
     else if (b.t === 'note') cur.blocks.push({ t: 'note', text: b.v })
     else if (b.t === 'cards') cur.blocks.push({ t: 'cards', items: b.v })
     else if (b.t === 'viz') cur.blocks.push({ t: 'viz', block: b })
+    else if (b.t === 'treeviz') cur.blocks.push({ t: 'treeviz', kind: b.kind })
+    else if (b.t === 'table') cur.blocks.push({ t: 'table', headers: b.headers, rows: b.rows })
     else if (b.t === 'video') cur.blocks.push({ t: 'video', v: b.v })
     else if (b.t === 'mp4') {
       const block = { t: 'mp4', src: b.src }

@@ -1769,6 +1769,27 @@ function migrate() {
       console.log('✅ Migration 64 completed: seeded Dec 27 SQL Part 1 & updated Dec 21 Data Structures Part 2')
     }).immediate()
   }
+  // Миграция 65: запись созвона 27 декабря (Структуры данных. Часть 3)
+  if (db.pragma('user_version', { simple: true }) < 65) {
+    db.transaction(() => {
+      if (db.pragma('user_version', { simple: true }) >= 65) return
+      const exists = db.prepare("SELECT id FROM winter_recordings WHERE video_url LIKE '%video1638720376.mp4%'").get()
+      if (!exists) {
+        db.prepare(`
+          INSERT INTO winter_recordings (title, description, date, video_url, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(
+          'Структуры данных. Часть 3',
+          'Запись встречи 27 декабря',
+          '2026-12-27',
+          'https://s3.regru.cloud/kirocamp/video1638720376.mp4',
+          new Date().toISOString()
+        )
+      }
+      db.pragma('user_version = 65')
+      console.log('✅ Migration 65 completed: seeded Dec 27 Data Structures Part 3 recording')
+    }).immediate()
+  }
 }
 
 migrate()

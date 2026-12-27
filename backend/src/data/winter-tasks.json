@@ -2,27 +2,27 @@
   "note": "Снимок блоков и заданий зимнего лагеря. Живой источник — src/data/winter/index.js, пересобрать: node backend/scripts/gen-winter-tasks.mjs",
   "modules": {
     "py": {
-      "name": "Основы программирования на Python",
+      "name": "Неделя 1: Основы программирования на Python",
       "directions": null
     },
     "algo": {
-      "name": "Алгоритмы",
+      "name": "Неделя 2: Алгоритмы",
       "directions": null
     },
     "ds": {
-      "name": "Структуры данных",
+      "name": "Неделя 3: Структуры данных",
       "directions": null
     },
     "git": {
-      "name": "Git",
+      "name": "Неделя 4: Git",
       "directions": null
     },
     "sql": {
-      "name": "SQL",
+      "name": "Неделя 4: SQL",
       "directions": null
     },
     "docker": {
-      "name": "Docker",
+      "name": "Неделя 4: Docker",
       "directions": null
     },
     "db": {
@@ -125,9 +125,9 @@
     }
   },
   "totals": {
-    "ml": 44,
-    "backend": 49,
-    "security": 126
+    "ml": 41,
+    "backend": 46,
+    "security": 123
   },
   "tasks": {
     "py:it-world": {
@@ -224,25 +224,25 @@
       "module": "py",
       "title": "python: Генераторы списков и функции map, filter, zip",
       "kind": "quiz",
-      "required": true
+      "required": false
     },
     "py:oop": {
       "module": "py",
       "title": "python: Основы ООП",
       "kind": "quiz",
-      "required": true
+      "required": false
     },
     "py:decorators-generators": {
       "module": "py",
       "title": "python: Декораторы и генераторы",
       "kind": "quiz",
-      "required": true
+      "required": false
     },
     "py:async": {
       "module": "py",
       "title": "python: Асинхронность: async и await",
       "kind": "quiz",
-      "required": true
+      "required": false
     },
     "algo:big-o-basics": {
       "module": "algo",
@@ -421,6 +421,12 @@
     "ds:trees": {
       "module": "ds",
       "title": "Деревья, обход в глубину и в ширину",
+      "kind": "quiz",
+      "required": true
+    },
+    "ds:advanced-trees": {
+      "module": "ds",
+      "title": "Продвинутые деревья: от BST до B+Tree",
       "kind": "quiz",
       "required": true
     },

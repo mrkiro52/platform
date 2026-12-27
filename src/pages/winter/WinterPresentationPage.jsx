@@ -6,6 +6,7 @@ import advancedDeckHtml from '../../data/winter/pythonAdvancedInterview.html?raw
 import algorithmsDeckHtml from '../../data/winter/algorithmsAutumnCamp.html?raw'
 import dataStructuresDeckHtml from '../../data/winter/dataStructures.html?raw'
 import sqlDeckHtml from '../../data/winter/bazyDannyhISql.html?raw'
+import advDsDeckHtml from '../../data/winter/prodvinutyeStrukturyDannyh.html?raw'
 import { PYTHON_TOP100_TOC } from '../../data/winter/pythonTop100Toc'
 import '../../winterPresentation.css'
 
@@ -367,6 +368,7 @@ export default function WinterPresentationPage({ user }) {
         else if (url.includes('video1692349219.mp4') || url.includes('video1126159408.mp4')) setKind('algorithms')
         else if (url.includes('video1360439765.mp4') || url.includes('video1358422651.mp4')) setKind('data-structures')
         else if (url.includes('video2617497917.mp4')) setKind('sql')
+        else if (url.includes('video1638720376.mp4')) setKind('adv-ds')
         else setKind('none')
       })
       .catch(() => { if (alive) setKind('none') })
@@ -399,6 +401,7 @@ export default function WinterPresentationPage({ user }) {
   if (kind === 'algorithms') return <IframePresentationDeck html={algorithmsDeckHtml} title="Алгоритмы: суть и реализация" />
   if (kind === 'data-structures') return <IframePresentationDeck html={dataStructuresDeckHtml} title="Структуры данных" />
   if (kind === 'sql') return <IframePresentationDeck html={sqlDeckHtml} title="Базы данных и SQL" />
+  if (kind === 'adv-ds') return <IframePresentationDeck html={advDsDeckHtml} title="Продвинутые структуры данных" />
 
   return (
     <section className="page active prg-page is-winter wrec-page">

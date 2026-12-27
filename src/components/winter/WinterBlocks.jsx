@@ -3,6 +3,7 @@ import ProgramBlocks, { Rich } from '../program/ProgramBlocks'
 import AlgoViz from '../AlgoViz'
 import MultiPartVideo, { PYTHON_BASICS_PARTS } from '../MultiPartVideo'
 import VideoPlayer from '../VideoPlayer'
+import AdvancedTreesViz from './AdvancedTreesViz'
 
 const VIDEO_SETS = {
   'python-basics': PYTHON_BASICS_PARTS,
@@ -27,6 +28,8 @@ function Special({ b }) {
       )
     case 'viz':
       return <div className="wl-viz"><AlgoViz block={b.block} /></div>
+    case 'treeviz':
+      return <AdvancedTreesViz kind={b.kind} />
     case 'reveal':
       return (
         <details className="wl-reveal">
@@ -53,7 +56,7 @@ function Special({ b }) {
   }
 }
 
-const SPECIAL = new Set(['cards', 'viz', 'linkcard', 'reveal', 'video', 'mp4'])
+const SPECIAL = new Set(['cards', 'viz', 'treeviz', 'linkcard', 'reveal', 'video', 'mp4'])
 
 export default function WinterBlocks({ blocks }) {
   // Подряд идущие обычные блоки отдаём ProgramBlocks пачкой

@@ -23,6 +23,7 @@ import { WEEK4_TOPICS, SQL_TASKS } from '../week4'
 import { DIRECTIONS as PROGRAMS, NOVEMBER_BLOCKS, combineTrack } from '../programs'
 import { lessonFromWeek, quizFromWeekHomework, quizFromProgram, autoFromQuiz } from './adapters'
 import { SEC_COURSE } from './sec'
+import { ADVANCED_TREES_CHAPTER } from './content/advancedTrees'
 
 export const WINTER_CONTACT = { handle: '@x_tap', url: 'https://t.me/x_tap', text: 't.me/x_tap' }
 
@@ -203,7 +204,7 @@ export const WINTER_MODULES = {
     dirs: null,
     tag: 'Неделя 2 · для всех',
     lead: 'Массив, список, связные списки, стек, очередь, хеш-таблица, графы и деревья: как они устроены внутри, сколько стоит каждая операция и когда какую структуру выбирать.',
-    chapters: WEEK3_CHAPTERS.map(ch => weekChapter(ch)),
+    chapters: [...WEEK3_CHAPTERS.map(ch => weekChapter(ch)), weekChapter(ADVANCED_TREES_CHAPTER)],
   },
   git: {
     key: 'git',
