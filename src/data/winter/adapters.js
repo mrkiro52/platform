@@ -16,7 +16,7 @@ export function lessonFromWeek(ch) {
     else if (b.t === 'ol') cur.blocks.push({ t: 'ol', items: b.v })
     else if (b.t === 'code') cur.blocks.push({ t: 'code', text: b.v })
     else if (b.t === 'note') cur.blocks.push({ t: 'note', text: b.v })
-    else if (b.t === 'cards') cur.blocks.push({ t: 'cards', items: b.v })
+    else if (b.t === 'cards') cur.blocks.push({ t: 'cards', items: b.v || b.items || [] })
     else if (b.t === 'viz') cur.blocks.push({ t: 'viz', block: b })
     else if (b.t === 'treeviz') cur.blocks.push({ t: 'treeviz', kind: b.kind })
     else if (b.t === 'table') cur.blocks.push({ t: 'table', headers: b.headers, rows: b.rows })
