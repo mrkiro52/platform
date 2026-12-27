@@ -135,13 +135,39 @@ const WinterHomeworkPage = {
 
 const WinterHomeworkItemPage = {
   current: null,
+  pendingIds: [],
 
   async render(view, ctx) {
     view.innerHTML = pageHead({ title: 'Работа', crumb: WinterHomeworkItemPage.crumb() }) + skeleton({ rows: 8 })
-    const h = await api(`/api/winter/admin/homework/${Number(ctx.params.id)}`)
+    const id = Number(ctx.params.id)
+    const [h, list] = await Promise.all([
+      api(`/api/winter/admin/homework/${id}`),
+      Session.scope === 'mentor' ? Promise.resolve([]) : api('/api/winter/admin/homework').catch(() => []),
+    ])
     if (ctx.stale()) return
     WinterHomeworkItemPage.current = h
+    WinterHomeworkItemPage.pendingIds = Array.isArray(list)
+      ? list.filter(item => item.status === 'submitted').map(item => item.id)
+      : []
     WinterHomeworkItemPage.paint(view)
+  },
+
+  neighbors() {
+    const h = WinterHomeworkItemPage.current
+    const ids = WinterHomeworkItemPage.pendingIds
+    if (!h || !ids.length) return { prevId: null, nextId: null }
+    const idx = ids.indexOf(h.id)
+    if (idx === -1) return { prevId: null, nextId: ids[0] }
+    return {
+      prevId: idx > 0 ? ids[idx - 1] : null,
+      nextId: idx + 1 < ids.length ? ids[idx + 1] : null,
+    }
+  },
+
+  goPending(dir) {
+    const { prevId, nextId } = WinterHomeworkItemPage.neighbors()
+    const targetId = dir < 0 ? prevId : nextId
+    if (targetId) Router.go(`/winter/homework/${targetId}`)
   },
 
   // Ментору раздел проверки не виден — возвращаем его к студенту
@@ -154,12 +180,18 @@ const WinterHomeworkItemPage = {
     const h = WinterHomeworkItemPage.current
     const st = HW_STATUS[h.status] || HW_STATUS.submitted
     const login = wLogin(h)
+    const { prevId, nextId } = WinterHomeworkItemPage.neighbors()
+    const showNav = Session.scope !== 'mentor'
     view.innerHTML = `
       ${pageHead({
         title: esc(login),
         sub: `${esc(h.moduleName)} · ${esc(h.title)} · ${esc(h.directionName)} · ${fmt(h.answers.length)} ${plural(h.answers.length, 'ответ', 'ответа', 'ответов')}${h.submittedAt ? ` · отправлено ${stampLabel(h.submittedAt)}` : ''}`,
         crumb: WinterHomeworkItemPage.crumb(h),
         actions: `
+          ${showNav ? `
+            <button class="btn btn-secondary" onclick="WinterHomeworkItemPage.goPending(-1)" ${prevId ? '' : 'disabled'} title="Предыдущее ДЗ на проверке">${icon('chevron-left', 16)}Назад</button>
+            <button class="btn btn-secondary" onclick="WinterHomeworkItemPage.goPending(1)" ${nextId ? '' : 'disabled'} title="Следующее ДЗ на проверке">Вперёд${icon('chevron-right', 16)}</button>
+          ` : ''}
           <button class="btn btn-secondary" onclick="WinterHomeworkItemPage.copy()">${icon('copy')}Скопировать</button>
           <button class="btn btn-secondary" onclick="WinterHomeworkItemPage.download()">${icon('arrow-down')}Скачать .md</button>`,
       })}
